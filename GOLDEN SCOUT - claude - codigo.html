@@ -1,0 +1,4134 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>GOLDEN SCOUT — Inteligência Esportiva &amp; Scouting Técnico</title>
+  <meta name="claude:search" content="GOLDEN SCOUT: plataforma de scouting que lê uma carta de futebol (EA FC e FIFA) enviada da galeria e encontra jogadores com DNA técnico semelhante. Mostra rankings TOP 3, 5 e 10 atuais e de gerações anteriores, radar de atributos, comparação lado a lado e imagem para compartilhar. Visual preto e dourado, estilo Ultimate Team." />
+  <style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
+  <!-- Biblioteca OCR Tesseract.js para leitura de cartas enviadas -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+  <!-- Fontes Oficiais: Forum, Barlow, Instrument Sans e Chivo Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700;800;900&family=Chivo+Mono:wght@500;600;700;800&family=Forum&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-obsidian: #050608;
+      --bg-surface: #0d1015;
+      --bg-elevated: #141820;
+      --bg-slot: #090b0f;
+      --border-hairline: rgba(255, 255, 255, 0.07);
+      --border-gold-subtle: rgba(212, 175, 55, 0.24);
+      --border-gold-strong: rgba(246, 211, 101, 0.58);
+      --gold-primary: #d4af37;
+      --gold-luminous: #f6d365;
+      --gold-champagne: #faecc8;
+      --gold-deep: #7a5c14;
+      --silver-platinum: #cbd5e1;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --radius-sm: 6px;
+      --radius-md: 12px;
+      --radius-lg: 18px;
+      --shadow-panel: 0 24px 60px rgba(0, 0, 0, 0.65);
+      --shadow-gold-glow: 0 0 36px rgba(212, 175, 55, 0.18);
+      --font-display: 'Barlow', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-editorial: 'Forum', 'Trajan Pro', Georgia, serif;
+      --font-body: 'Instrument Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'Chivo Mono', ui-monospace, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-body);
+      background-color: var(--bg-obsidian);
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(212, 175, 55, 0.11), transparent 70%),
+        radial-gradient(circle at 85% 90%, rgba(212, 175, 55, 0.04), transparent 50%);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #bgParticles {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    .icon {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    .icon-sm {
+      width: 14px;
+      height: 14px;
+    }
+
+    .icon-lg {
+      width: 22px;
+      height: 22px;
+    }
+
+    /* Cabeçalho */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(5, 6, 8, 0.88);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border-gold-subtle);
+    }
+
+    .header-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 0.85rem 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .brand-emblem {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: linear-gradient(145deg, #1a1710, #0b0c0e);
+      border: 1px solid var(--border-gold-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--gold-luminous);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 24px rgba(212, 175, 55, 0.22);
+      transition: transform 0.25s ease, border-color 0.25s ease;
+    }
+
+    .brand:hover .brand-emblem {
+      transform: scale(1.04);
+      border-color: var(--gold-champagne);
+    }
+
+    .brand-title {
+      font-family: var(--font-editorial);
+      font-size: 1.25rem;
+      font-weight: 400;
+      letter-spacing: 0.14em;
+      background: linear-gradient(90deg, var(--gold-champagne), var(--gold-luminous), var(--gold-primary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-sub {
+      font-family: var(--font-display);
+      font-size: 0.65rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+      color: var(--text-secondary);
+      display: block;
+      margin-top: 1px;
+    }
+
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      background: var(--bg-surface);
+      padding: 0.32rem;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-secondary);
+      padding: 0.55rem 0.95rem;
+      border-radius: 9px;
+      font-family: var(--font-display);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.22s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .nav-btn:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .nav-btn.active {
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.18), rgba(212, 175, 55, 0.06));
+      border-color: var(--border-gold-strong);
+      color: var(--gold-luminous);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    main {
+      max-width: 1380px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1.75rem 1.5rem 4.5rem;
+      flex: 1;
+    }
+
+    .view-section {
+      display: none;
+      animation: panelReveal 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    @keyframes panelReveal {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Painéis */
+    .panel {
+      background: linear-gradient(180deg, rgba(20, 24, 32, 0.92) 0%, rgba(13, 16, 21, 0.97) 100%);
+      border: 1px solid var(--border-gold-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.65rem;
+      box-shadow: var(--shadow-panel);
+      position: relative;
+    }
+
+    .panel::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: var(--radius-lg);
+      padding: 1px;
+      background: linear-gradient(180deg, rgba(246, 211, 101, 0.22), transparent 35%);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+      margin-bottom: 1.4rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .panel-title {
+      font-family: var(--font-display);
+      font-size: 0.98rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold-champagne);
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .panel-title .icon {
+      color: var(--gold-primary);
+    }
+
+    .panel-subtitle {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-top: 0.25rem;
+    }
+
+    .badge-gold {
+      background: rgba(212, 175, 55, 0.1);
+      border: 1px solid var(--border-gold-subtle);
+      color: var(--gold-luminous);
+      font-family: var(--font-display);
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    /* Grade do Scanner */
+    .scanner-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    @media (max-width: 1024px) {
+      .scanner-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .section-kicker {
+      font-family: var(--font-display);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    .preset-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-bottom: 1.35rem;
+    }
+
+    .preset-chip {
+      background: var(--bg-slot);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-secondary);
+      padding: 0.4rem 0.78rem;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-display);
+      font-size: 0.73rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .preset-chip:hover {
+      background: rgba(212, 175, 55, 0.1);
+      border-color: var(--border-gold-strong);
+      color: var(--gold-champagne);
+    }
+
+    .import-tabs {
+      display: inline-flex;
+      gap: 0.35rem;
+      margin-bottom: 1.2rem;
+      flex-wrap: wrap;
+      background: var(--bg-slot);
+      padding: 0.3rem;
+      border-radius: 10px;
+      border: 1px solid var(--border-hairline);
+    }
+
+    .sub-tab {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-secondary);
+      padding: 0.48rem 0.85rem;
+      border-radius: 7px;
+      font-family: var(--font-display);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .sub-tab:hover {
+      color: var(--text-primary);
+    }
+
+    .sub-tab.active {
+      background: var(--bg-elevated);
+      border-color: var(--border-gold-strong);
+      color: var(--gold-luminous);
+    }
+
+    .dropzone {
+      border: 1px dashed rgba(212, 175, 55, 0.42);
+      border-radius: var(--radius-md);
+      background: linear-gradient(180deg, rgba(9, 11, 15, 0.9), rgba(14, 17, 23, 0.9));
+      padding: 1.65rem 1.25rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      margin-bottom: 1.2rem;
+    }
+
+    .dropzone:hover,
+    .dropzone.dragover {
+      border-color: var(--gold-luminous);
+      background: rgba(212, 175, 55, 0.06);
+      box-shadow: var(--shadow-gold-glow);
+    }
+
+    .dropzone-icon-wrap {
+      width: 44px;
+      height: 44px;
+      margin: 0 auto 0.65rem;
+      border-radius: 12px;
+      background: rgba(212, 175, 55, 0.1);
+      border: 1px solid var(--border-gold-subtle);
+      color: var(--gold-luminous);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.85rem;
+      margin-bottom: 1.15rem;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .field-group label {
+      font-family: var(--font-display);
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+    }
+
+    .field-group input,
+    .field-group select {
+      background: var(--bg-slot);
+      border: 1px solid var(--border-hairline);
+      border-radius: 9px;
+      padding: 0.6rem 0.8rem;
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      font-size: 0.85rem;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .field-group input:focus,
+    .field-group select:focus {
+      border-color: var(--gold-primary);
+      box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.12);
+    }
+
+    .stats-input-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 0.6rem;
+      margin-bottom: 1.35rem;
+    }
+
+    @media (max-width: 640px) {
+      .stats-input-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .stat-box-input {
+      background: var(--bg-slot);
+      border: 1px solid var(--border-gold-subtle);
+      border-radius: 10px;
+      padding: 0.6rem 0.45rem;
+      text-align: center;
+      transition: border-color 0.2s ease;
+    }
+
+    .stat-box-input:focus-within {
+      border-color: var(--gold-luminous);
+      box-shadow: 0 0 18px rgba(212, 175, 55, 0.14);
+    }
+
+    .stat-box-input label {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 0.66rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--gold-primary);
+      margin-bottom: 0.25rem;
+    }
+
+    .stat-box-input input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 1.15rem;
+      font-weight: 800;
+      text-align: center;
+      outline: none;
+    }
+
+    /* Botões */
+    .btn-gold {
+      background: linear-gradient(135deg, var(--gold-luminous) 0%, var(--gold-primary) 55%, #b58922 100%);
+      color: #070604;
+      border: 1px solid rgba(255, 250, 230, 0.45);
+      border-radius: 10px;
+      padding: 0.82rem 1.45rem;
+      font-family: var(--font-display);
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      box-shadow: 0 8px 24px rgba(212, 175, 55, 0.24);
+    }
+
+    .btn-gold:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 32px rgba(246, 211, 101, 0.38);
+      filter: brightness(1.04);
+    }
+
+    .btn-outline {
+      background: rgba(255, 255, 255, 0.025);
+      color: var(--gold-champagne);
+      border: 1px solid var(--border-gold-subtle);
+      border-radius: 10px;
+      padding: 0.68rem 1.1rem;
+      font-family: var(--font-display);
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+    }
+
+    .btn-outline:hover {
+      background: rgba(212, 175, 55, 0.12);
+      border-color: var(--border-gold-strong);
+      color: var(--gold-luminous);
+    }
+
+    .alert-box {
+      padding: 0.85rem 1rem;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      margin-top: 0.75rem;
+      border: 1px solid var(--border-gold-subtle);
+      background: rgba(212, 175, 55, 0.07);
+      color: var(--gold-champagne);
+      line-height: 1.5;
+    }
+
+    /* Carta FUT Estilo Dourado Premium */
+    .card-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem 0.5rem;
+      position: relative;
+    }
+
+    .card-stage::before {
+      content: '';
+      position: absolute;
+      width: 240px;
+      height: 240px;
+      background: radial-gradient(circle, rgba(212, 175, 55, 0.22), transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .ut-card {
+      position: relative;
+      z-index: 1;
+      width: 248px;
+      height: 360px;
+      border-radius: 22px 22px 36px 36px;
+      background: linear-gradient(155deg, #fff6d6 0%, #e4be58 28%, #a87d1e 72%, #593f0a 100%);
+      padding: 2.5px;
+      box-shadow: 0 24px 52px rgba(0, 0, 0, 0.8), 0 0 32px rgba(212, 175, 55, 0.24);
+      transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.32s ease;
+      user-select: none;
+    }
+
+    .ut-card:hover {
+      transform: translateY(-5px) scale(1.015);
+      box-shadow: 0 30px 64px rgba(0, 0, 0, 0.88), 0 0 44px rgba(246, 211, 101, 0.38);
+    }
+
+    .ut-card.icon-edition {
+      background: linear-gradient(155deg, #ffffff 0%, #efe0be 32%, #bfa060 75%, #755b29 100%);
+    }
+
+    .ut-card-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 20px 20px 34px 34px;
+      background: radial-gradient(circle at 28% 18%, rgba(255, 255, 255, 0.48), transparent 54%),
+        linear-gradient(165deg, #f6da84 0%, #cfa732 48%, #856214 100%);
+      position: relative;
+      overflow: hidden;
+      color: #161004;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 1rem 0.9rem 0.85rem;
+    }
+
+    .ut-card-inner::after {
+      content: '';
+      position: absolute;
+      inset: 6px;
+      border-radius: 15px 15px 28px 28px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      pointer-events: none;
+    }
+
+    .ut-card.icon-edition .ut-card-inner {
+      background: radial-gradient(circle at 28% 18%, rgba(255, 255, 255, 0.78), transparent 58%),
+        linear-gradient(165deg, #faf4e6 0%, #e3cea0 55%, #ab8b4c 100%);
+    }
+
+    .ut-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      position: relative;
+      z-index: 2;
+    }
+
+    .ut-rating-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1;
+      width: 60px;
+    }
+
+    .ut-ovr {
+      font-family: var(--font-display);
+      font-size: 2.35rem;
+      font-weight: 900;
+      letter-spacing: -0.04em;
+    }
+
+    .ut-pos {
+      font-family: var(--font-display);
+      font-size: 0.92rem;
+      font-weight: 800;
+      margin-top: 0.15rem;
+      padding-bottom: 0.35rem;
+      border-bottom: 1px solid rgba(22, 16, 4, 0.26);
+      width: 100%;
+      text-align: center;
+    }
+
+    .ut-meta-tag {
+      font-family: var(--font-display);
+      font-size: 0.6rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-top: 0.35rem;
+      text-align: center;
+      opacity: 0.85;
+    }
+
+    .ut-avatar-wrap {
+      width: 126px;
+      height: 126px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 2px solid rgba(22, 16, 4, 0.22);
+      background: rgba(255, 255, 255, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.16);
+    }
+
+    .ut-avatar-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .ut-avatar-placeholder {
+      font-family: var(--font-editorial);
+      font-size: 2.15rem;
+      font-weight: 400;
+      color: rgba(22, 16, 4, 0.58);
+      letter-spacing: 0.04em;
+    }
+
+    .ut-name-plate {
+      text-align: center;
+      font-family: var(--font-display);
+      font-size: 1.08rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 0.3rem 0.2rem;
+      border-top: 1px solid rgba(22, 16, 4, 0.24);
+      border-bottom: 1px solid rgba(22, 16, 4, 0.24);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      position: relative;
+      z-index: 2;
+    }
+
+    .ut-stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.22rem 0.9rem;
+      padding: 0.2rem 0.55rem;
+      position: relative;
+      z-index: 2;
+    }
+
+    .ut-stats-grid::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 4px;
+      bottom: 4px;
+      width: 1px;
+      background: rgba(22, 16, 4, 0.24);
+    }
+
+    .ut-stat-row {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    .ut-stat-row span:last-child {
+      font-family: var(--font-display);
+      font-weight: 700;
+      opacity: 0.82;
+    }
+
+    .ut-card-footer {
+      text-align: center;
+      font-family: var(--font-display);
+      font-size: 0.6rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      opacity: 0.8;
+      position: relative;
+      z-index: 2;
+    }
+
+    .ut-card.compact {
+      width: 194px;
+      height: 286px;
+    }
+
+    .ut-card.compact .ut-ovr {
+      font-size: 1.85rem;
+    }
+
+    .ut-card.compact .ut-avatar-wrap {
+      width: 92px;
+      height: 92px;
+    }
+
+    .ut-card.compact .ut-name-plate {
+      font-size: 0.9rem;
+    }
+
+    .ut-card.compact .ut-stat-row {
+      font-size: 0.72rem;
+    }
+
+    /* Overlay de Escaneamento Cinematográfico */
+    .scan-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(5, 6, 8, 0.95);
+      backdrop-filter: blur(22px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      text-align: center;
+    }
+
+    .scan-overlay.active {
+      display: flex;
+    }
+
+    .scanner-frame {
+      position: relative;
+      padding: 14px;
+      border-radius: 30px;
+      border: 1px solid var(--border-gold-subtle);
+      box-shadow: 0 0 70px rgba(212, 175, 55, 0.28);
+    }
+
+    .laser-beam {
+      position: absolute;
+      left: -12px;
+      right: -12px;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, #ffffff, var(--gold-luminous), #ffffff, transparent);
+      box-shadow: 0 0 24px 4px var(--gold-luminous);
+      border-radius: 999px;
+      z-index: 20;
+      animation: laserSweep 1.6s ease-in-out infinite;
+    }
+
+    @keyframes laserSweep {
+      0% { top: 6%; }
+      50% { top: 92%; }
+      100% { top: 6%; }
+    }
+
+    .scan-status-text {
+      margin-top: 1.5rem;
+      font-family: var(--font-display);
+      font-size: 0.95rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--gold-luminous);
+    }
+
+    .scan-progress-bar {
+      width: 300px;
+      max-width: 85vw;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 0.85rem;
+    }
+
+    .scan-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--gold-primary), var(--gold-champagne));
+      transition: width 0.25s ease;
+    }
+
+    /* Arena de Comparação & DNA Radar */
+    .matchup-showcase {
+      margin-bottom: 2rem;
+    }
+
+    .matchup-arena {
+      display: grid;
+      grid-template-columns: 260px 64px 1fr;
+      align-items: center;
+      gap: 1.35rem;
+    }
+
+    @media (max-width: 1080px) {
+      .matchup-arena {
+        grid-template-columns: 1fr;
+        justify-items: center;
+      }
+    }
+
+    .analyzed-pedestal {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 1rem;
+      border-radius: var(--radius-md);
+      background: linear-gradient(180deg, rgba(212, 175, 55, 0.09), rgba(9, 11, 15, 0.8));
+      border: 1px solid var(--border-gold-strong);
+      box-shadow: var(--shadow-gold-glow);
+    }
+
+    .vs-medallion {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: var(--bg-slot);
+      border: 1px solid var(--border-gold-strong);
+      color: var(--gold-luminous);
+      font-family: var(--font-editorial);
+      font-weight: 400;
+      font-size: 0.92rem;
+      letter-spacing: 0.08em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 24px rgba(212, 175, 55, 0.22);
+    }
+
+    .matches-carousel {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .match-card-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.8rem;
+      border-radius: var(--radius-md);
+      background: rgba(9, 11, 15, 0.65);
+      border: 1px solid var(--border-hairline);
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .match-card-wrapper:hover {
+      background: rgba(212, 175, 55, 0.06);
+      border-color: var(--border-gold-subtle);
+      transform: translateY(-2px);
+    }
+
+    .match-card-wrapper.selected {
+      background: rgba(212, 175, 55, 0.11);
+      border-color: var(--gold-luminous);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 24px rgba(212, 175, 55, 0.2);
+    }
+
+    .sim-pill {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 0.8rem;
+      padding: 0.22rem 0.7rem;
+      border-radius: 999px;
+    }
+
+    .sim-pill.high {
+      background: linear-gradient(135deg, var(--gold-luminous), var(--gold-primary));
+      border-color: transparent;
+      color: #070604;
+      box-shadow: 0 4px 14px rgba(212, 175, 55, 0.28);
+    }
+
+    .h2h-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 1.5rem;
+      margin-top: 1.75rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    @media (max-width: 960px) {
+      .h2h-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .radar-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-slot);
+      border-radius: var(--radius-md);
+      padding: 1.25rem;
+      border: 1px solid var(--border-hairline);
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 1.35rem;
+      font-family: var(--font-display);
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      margin-top: 0.75rem;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 0.4rem;
+    }
+
+    .stat-compare-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .stat-bar-item {
+      background: var(--bg-slot);
+      padding: 0.68rem 0.9rem;
+      border-radius: 10px;
+      border: 1px solid var(--border-hairline);
+    }
+
+    .stat-bar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 800;
+      margin-bottom: 0.42rem;
+    }
+
+    .dual-track {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      height: 6px;
+    }
+
+    .track-left {
+      background: rgba(255, 255, 255, 0.07);
+      border-radius: 999px;
+      display: flex;
+      justify-content: flex-end;
+      overflow: hidden;
+    }
+
+    .track-right {
+      background: rgba(255, 255, 255, 0.07);
+      border-radius: 999px;
+      display: flex;
+      justify-content: flex-start;
+      overflow: hidden;
+    }
+
+    .fill-gold {
+      height: 100%;
+      background: linear-gradient(90deg, var(--gold-deep), var(--gold-luminous));
+      border-radius: 999px;
+    }
+
+    .fill-platinum {
+      height: 100%;
+      background: linear-gradient(90deg, #64748b, #e2e8f0);
+      border-radius: 999px;
+    }
+
+    .scouting-report-box {
+      margin-top: 1.15rem;
+      background: rgba(212, 175, 55, 0.06);
+      border: 1px solid var(--border-gold-subtle);
+      border-left: 3px solid var(--gold-luminous);
+      padding: 1rem 1.15rem;
+      border-radius: 0 10px 10px 0;
+      font-size: 0.85rem;
+      color: #e2e8f0;
+      line-height: 1.6;
+    }
+
+    /* Modais & Estúdio GOLDEN SHARE */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(4, 5, 7, 0.9);
+      backdrop-filter: blur(14px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .share-modal {
+      background: linear-gradient(180deg, var(--bg-elevated), var(--bg-surface));
+      border: 1px solid var(--border-gold-strong);
+      border-radius: var(--radius-lg);
+      max-width: 1140px;
+      width: 100%;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 1.65rem;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.92), var(--shadow-gold-glow);
+    }
+
+    .share-studio-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 1.5rem;
+      margin-top: 1rem;
+    }
+
+    @media (max-width: 920px) {
+      .share-studio-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .canvas-preview-box {
+      background: var(--bg-slot);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 1.1rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #sharePosterCanvas {
+      display: none;
+    }
+
+    #sharePosterImage {
+      max-width: 100%;
+      max-height: 465px;
+      width: auto;
+      height: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border-gold-subtle);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85);
+      display: block;
+      -webkit-touch-callout: default;
+      user-select: auto;
+      cursor: zoom-in;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    #sharePosterImage.highlight-save {
+      box-shadow: 0 0 0 2px var(--gold-luminous), 0 0 32px rgba(246, 211, 101, 0.45);
+      transform: scale(1.015);
+    }
+
+    .mobile-save-hint {
+      font-family: var(--font-body);
+      font-size: 0.75rem;
+      color: var(--gold-champagne);
+      background: rgba(212, 175, 55, 0.08);
+      border: 1px solid var(--border-gold-subtle);
+      border-radius: 8px;
+      padding: 0.45rem 0.75rem;
+      margin-top: 0.65rem;
+      text-align: center;
+      width: 100%;
+    }
+
+    .fullscreen-poster-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 110;
+      background: rgba(4, 5, 7, 0.96);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      gap: 0.85rem;
+    }
+
+    .fullscreen-poster-overlay.active {
+      display: flex;
+    }
+
+    .fullscreen-poster-overlay img {
+      max-width: 96vw;
+      max-height: 78vh;
+      border-radius: 12px;
+      border: 1px solid var(--border-gold-strong);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.95);
+    }
+
+    .social-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.45rem;
+      margin-top: 0.55rem;
+    }
+
+    .social-btn {
+      background: var(--bg-slot);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-secondary);
+      padding: 0.55rem 0.5rem;
+      border-radius: 8px;
+      font-family: var(--font-display);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: center;
+    }
+
+    .social-btn:hover {
+      border-color: var(--border-gold-strong);
+      color: var(--gold-luminous);
+      background: rgba(212, 175, 55, 0.08);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.55rem 0;
+      border-bottom: 1px solid var(--border-hairline);
+      font-size: 0.82rem;
+      color: var(--text-primary);
+    }
+
+    .toggle-row input[type="checkbox"],
+    input[type="checkbox"] {
+      accent-color: var(--gold-primary);
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+
+    .db-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 1.25rem;
+      margin-top: 1rem;
+    }
+
+    .db-player-tile {
+      background: var(--bg-slot);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 1.1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      transition: all 0.24s ease;
+    }
+
+    .db-player-tile:hover {
+      border-color: var(--border-gold-strong);
+      transform: translateY(-3px);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5);
+    }
+
+    .saved-item-row {
+      background: var(--bg-slot);
+      padding: 0.85rem 1rem;
+      border-radius: 10px;
+      border: 1px solid var(--border-hairline);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      transition: border-color 0.2s ease;
+    }
+
+    .saved-item-row:hover {
+      border-color: var(--border-gold-subtle);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      z-index: 120;
+      background: linear-gradient(135deg, var(--gold-luminous), var(--gold-primary));
+      color: #070604;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 0.8rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 0.85rem 1.3rem;
+      border-radius: 10px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
+      transform: translateY(120px);
+      opacity: 0;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  </style>
+<style id="gs-premium">
+/* GOLDEN SCOUT - camada de acabamento premium (apenas visual) */
+:root{--gs-ease:cubic-bezier(.16,1,.3,1)}
+::selection{background:rgba(212,175,55,.32);color:#fff}
+html{scrollbar-color:#3d3418 #07080a;scrollbar-width:thin}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:#07080a}
+::-webkit-scrollbar-thumb{background:linear-gradient(#4d4220,#2b2512);border-radius:10px;border:2px solid #07080a}
+body{text-rendering:optimizeLegibility;font-feature-settings:"kern","liga"}
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 38%,transparent 52%,rgba(0,0,0,.6) 100%)}
+body::after{content:"";position:fixed;inset:0;z-index:60;pointer-events:none;opacity:.07;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+:focus-visible{outline:1px solid var(--gold-luminous);outline-offset:3px}
+.ut-ovr,.sim-pill,.stat-bar-header,.ut-stat-row{font-variant-numeric:tabular-nums}
+/* cabecalho */
+header{box-shadow:0 18px 40px -26px rgba(0,0,0,.95);transition:background .4s ease}
+header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,rgba(246,211,101,.6),transparent);opacity:.65;pointer-events:none}
+header.gs-scrolled{background:rgba(5,6,8,.96)}
+.brand-emblem{box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 0 18px rgba(212,175,55,.12)}
+.brand-title{background:linear-gradient(100deg,#faecc8 0%,#f6d365 28%,#d4af37 50%,#f6d365 72%,#faecc8 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;animation:gsShimmer 7s ease-in-out infinite alternate}
+@keyframes gsShimmer{from{background-position:0% 0}to{background-position:100% 0}}
+.nav-btn{position:relative}
+.nav-btn::after{content:"";position:absolute;left:16%;right:16%;bottom:3px;height:1px;background:linear-gradient(90deg,transparent,var(--gold-luminous),transparent);transform:scaleX(0);transition:transform .5s var(--gs-ease)}
+.nav-btn:hover::after,.nav-btn.active::after{transform:scaleX(1)}
+/* paineis */
+main .panel{box-shadow:0 34px 70px -34px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.05)}
+.panel::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .5s ease;background:radial-gradient(420px circle at var(--px,50%) var(--py,0%),rgba(246,211,101,.085),transparent 62%)}
+.panel:hover::after{opacity:1}
+.gs-js main .panel{opacity:0;transform:translateY(20px) scale(.996);filter:blur(5px)}
+.gs-js main .panel.gs-in{opacity:1;transform:none;filter:none;transition:opacity .9s var(--gs-ease),transform .9s var(--gs-ease),filter .9s var(--gs-ease);transition-delay:var(--gs-d,0ms)}
+/* botoes e campos */
+.btn-gold{position:relative;overflow:hidden;isolation:isolate}
+.btn-gold::after{content:"";position:absolute;top:0;bottom:0;left:-70%;width:42%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.6),transparent);transform:skewX(-20deg);pointer-events:none;animation:gsSheen 6.5s ease-in-out infinite}
+.btn-gold:hover::after{animation:none;left:140%;transition:left .9s var(--gs-ease)}
+.btn-gold:active{transform:translateY(0) scale(.985)}
+@keyframes gsSheen{0%,72%{left:-70%}100%{left:150%}}
+.btn-outline{transition:all .35s var(--gs-ease)}
+.field-group input:focus,.field-group select:focus,.field-group textarea:focus{box-shadow:0 0 0 3px rgba(212,175,55,.1),0 0 26px -8px rgba(212,175,55,.4)}
+.dropzone{animation:gsBreath 5.5s ease-in-out infinite}
+@keyframes gsBreath{0%,100%{box-shadow:inset 0 0 0 rgba(212,175,55,0)}50%{box-shadow:inset 0 0 46px -14px rgba(212,175,55,.2)}}
+.dropzone.dragover{animation:none}
+/* cartas */
+.ut-card{transition:transform .55s var(--gs-ease),box-shadow .45s ease}
+.ut-card-inner::before{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .45s ease;mix-blend-mode:soft-light;background:radial-gradient(280px circle at var(--mx,30%) var(--my,18%),rgba(255,255,255,.7),transparent 58%),linear-gradient(115deg,transparent 28%,rgba(255,255,255,.3) 44%,rgba(255,238,180,.22) 52%,transparent 68%)}
+.ut-card:hover .ut-card-inner::before{opacity:1}
+@media (hover:hover) and (pointer:fine){
+.ut-card:hover{transform:perspective(1000px) translateY(-6px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(1.025)}
+.ut-card.gs-tilting{transition:transform .09s linear,box-shadow .45s ease}}
+.card-stage .ut-card{animation:gsFloat 8s ease-in-out infinite}
+@keyframes gsFloat{50%{translate:0 -7px}}
+.matches-carousel .match-card-wrapper{animation:gsRise .85s var(--gs-ease) backwards}
+@keyframes gsRise{from{opacity:0;transform:translateY(30px) scale(.95)}}
+.matches-carousel .match-card-wrapper:nth-child(1){animation-delay:165ms}
+.matches-carousel .match-card-wrapper:nth-child(2){animation-delay:240ms}
+.matches-carousel .match-card-wrapper:nth-child(3){animation-delay:315ms}
+.matches-carousel .match-card-wrapper:nth-child(4){animation-delay:390ms}
+.matches-carousel .match-card-wrapper:nth-child(5){animation-delay:465ms}
+.matches-carousel .match-card-wrapper:nth-child(6){animation-delay:540ms}
+.matches-carousel .match-card-wrapper:nth-child(7){animation-delay:615ms}
+.matches-carousel .match-card-wrapper:nth-child(8){animation-delay:690ms}
+.matches-carousel .match-card-wrapper:nth-child(9){animation-delay:765ms}
+.matches-carousel .match-card-wrapper:nth-child(10){animation-delay:840ms}
+.matches-carousel .match-card-wrapper:nth-child(11){animation-delay:915ms}
+.matches-carousel .match-card-wrapper:nth-child(12){animation-delay:990ms}
+.match-card-wrapper.selected{animation:gsSelGlow 3.6s ease-in-out infinite}
+@keyframes gsSelGlow{0%,100%{box-shadow:0 12px 32px rgba(0,0,0,.5),0 0 18px rgba(212,175,55,.14)}50%{box-shadow:0 12px 32px rgba(0,0,0,.5),0 0 34px rgba(246,211,101,.3)}}
+.sim-pill.high{animation:gsPill 3.4s ease-in-out infinite}
+@keyframes gsPill{0%,100%{box-shadow:0 4px 14px rgba(212,175,55,.22)}50%{box-shadow:0 4px 22px rgba(246,211,101,.45)}}
+.vs-medallion{animation:gsPill 4.2s ease-in-out infinite}
+/* barras e radar */
+.fill-gold,.fill-platinum{animation:gsGrow 1.2s var(--gs-ease) backwards}
+.track-left *{transform-origin:right center}.track-right *{transform-origin:left center}
+@keyframes gsGrow{from{transform:scaleX(0)}}
+.stat-bar-item:nth-child(1) .fill-gold,.stat-bar-item:nth-child(1) .fill-platinum{animation-delay:240ms}
+.stat-bar-item:nth-child(2) .fill-gold,.stat-bar-item:nth-child(2) .fill-platinum{animation-delay:330ms}
+.stat-bar-item:nth-child(3) .fill-gold,.stat-bar-item:nth-child(3) .fill-platinum{animation-delay:420ms}
+.stat-bar-item:nth-child(4) .fill-gold,.stat-bar-item:nth-child(4) .fill-platinum{animation-delay:510ms}
+.stat-bar-item:nth-child(5) .fill-gold,.stat-bar-item:nth-child(5) .fill-platinum{animation-delay:600ms}
+.stat-bar-item:nth-child(6) .fill-gold,.stat-bar-item:nth-child(6) .fill-platinum{animation-delay:690ms}
+.stat-bar-item:nth-child(7) .fill-gold,.stat-bar-item:nth-child(7) .fill-platinum{animation-delay:780ms}
+.stat-bar-item:nth-child(8) .fill-gold,.stat-bar-item:nth-child(8) .fill-platinum{animation-delay:870ms}
+.stat-bar-item:nth-child(9) .fill-gold,.stat-bar-item:nth-child(9) .fill-platinum{animation-delay:960ms}
+.stat-bar-item:nth-child(10) .fill-gold,.stat-bar-item:nth-child(10) .fill-platinum{animation-delay:1050ms}
+.stat-bar-item:nth-child(11) .fill-gold,.stat-bar-item:nth-child(11) .fill-platinum{animation-delay:1140ms}
+.stat-bar-item:nth-child(12) .fill-gold,.stat-bar-item:nth-child(12) .fill-platinum{animation-delay:1230ms}
+.radar-container svg polygon{transform-origin:50% 50%;animation:gsUnfurl 1.3s var(--gs-ease) backwards}
+@keyframes gsUnfurl{from{opacity:0;transform:scale(.35)}}
+/* modal e aviso */
+.modal-backdrop{backdrop-filter:blur(14px) saturate(1.1);-webkit-backdrop-filter:blur(14px) saturate(1.1)}
+.modal-backdrop.active .share-modal{animation:gsModal .6s var(--gs-ease) backwards}
+@keyframes gsModal{from{opacity:0;transform:translateY(28px) scale(.97)}}
+.toast{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(246,211,101,.32)}
+/* luz ambiente e abertura */
+#gsAura{position:fixed;left:0;top:0;width:680px;height:680px;margin:-340px 0 0 -340px;border-radius:50%;pointer-events:none;z-index:0;opacity:0;transition:opacity .8s ease;will-change:transform;background:radial-gradient(circle,rgba(246,211,101,.1),transparent 62%)}
+.gs-aura-on #gsAura{opacity:1}
+#gsIntro{position:fixed;inset:0;z-index:9999;background:#050608;display:flex;align-items:center;justify-content:center;pointer-events:none;animation:gsCurtain 1.8s var(--gs-ease) forwards}
+#gsIntro span{font-family:var(--font-editorial);font-weight: 400;font-size:clamp(1.1rem,4.4vw,2rem);color:var(--gold-luminous);animation:gsLetters 1.5s var(--gs-ease) both}
+#gsIntro i{position:absolute;left:50%;top:calc(50% + 2.2rem);width:min(240px,50vw);height:1px;margin-left:calc(min(240px,50vw)/-2);background:linear-gradient(90deg,transparent,var(--gold-luminous),transparent);transform:scaleX(0);animation:gsLine 1.3s .15s var(--gs-ease) forwards}
+@keyframes gsCurtain{0%,64%{opacity:1}100%{opacity:0;visibility:hidden}}
+@keyframes gsLetters{from{opacity:0;letter-spacing:.75em;filter:blur(8px)}to{opacity:1;letter-spacing:.3em;filter:none}}
+@keyframes gsLine{to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}#gsIntro,#gsAura{display:none}}
+</style>
+</head>
+<body>
+  <canvas id="bgParticles"></canvas>
+  <div class="app-shell">
+    <header>
+      <div class="header-inner">
+        <div class="brand" onclick="switchView('scanner')">
+          <div class="brand-emblem">
+            <svg class="icon-lg" viewBox="0 0 24 24">
+              <path d="M12 2L4 5.5v6.2c0 5.1 3.4 9.8 8 11.3 4.6-1.5 8-6.2 8-11.3V5.5L12 2z" />
+              <path d="M12 7v10M8.5 10.5L12 7l3.5 3.5" />
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title">GOLDEN SCOUT</div>
+            <span class="brand-sub">Scouting Inteligente &amp; DNA Técnico</span>
+          </div>
+        </div>
+        <nav class="nav-tabs">
+          <button class="nav-btn active" data-view="scanner" onclick="switchView('scanner')">
+            <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.35-4.35" /></svg>
+            <span>Scanner &amp; Análise</span>
+          </button>
+          <button class="nav-btn" data-view="generations" onclick="switchView('generations')">
+            <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+            <span>Comparar Gerações</span>
+          </button>
+          <button class="nav-btn" data-view="database" onclick="switchView('database')">
+            <svg class="icon" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3" /><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5" /><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" /></svg>
+            <span>Base EA FC / Ícones</span>
+          </button>
+          <button class="nav-btn" data-view="history" onclick="switchView('history')">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /></svg>
+            <span>Histórico &amp; Favoritos</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <div id="publicShareBanner" class="panel" style="display:none; margin-bottom:1.5rem; border-color: var(--border-gold-strong);">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1rem;">
+          <div>
+            <span class="badge-gold">Modo Visualização Pública • GOLDEN SHARE</span>
+            <h2 id="publicBannerTitle" style="font-family:var(--font-display); font-size:1.1rem; margin-top:0.4rem;">Análise Compartilhada</h2>
+          </div>
+          <button class="btn-outline" onclick="exitPublicShareView()">Voltar ao Modo Completo</button>
+        </div>
+      </div>
+
+      <!-- ABA 1: SCANNER & ANÁLISE -->
+      <section id="view-scanner" class="view-section active">
+        <div class="scanner-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title">
+                <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M7 12h10M12 7v10" /></svg>
+                <span>Importação &amp; Reconhecimento de Carta</span>
+              </div>
+              <span class="badge-gold">OCR + Motor Estatístico</span>
+            </div>
+
+            <div class="section-kicker">Seleção Rápida de Referência</div>
+            <div class="preset-strip" id="presetContainer"></div>
+
+            <div class="import-tabs">
+              <button class="sub-tab active" data-import="upload" onclick="switchImportTab('upload')">
+                <svg class="icon-sm icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></svg>
+                <span>Upload de Imagem (OCR)</span>
+              </button>
+              <button class="sub-tab" data-import="link" onclick="switchImportTab('link')">
+                <svg class="icon-sm icon" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg>
+                <span>Importar por Link</span>
+              </button>
+              <button class="sub-tab" data-import="manual" onclick="switchImportTab('manual')">
+                <svg class="icon-sm icon" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14" /><line x1="4" y1="10" x2="4" y2="3" /><line x1="12" y1="21" x2="12" y2="12" /><line x1="12" y1="8" x2="12" y2="3" /><line x1="20" y1="21" x2="20" y2="16" /><line x1="20" y1="12" x2="20" y2="3" /></svg>
+                <span>Ajuste Manual</span>
+              </button>
+            </div>
+
+            <div id="import-panel-upload">
+              <div class="dropzone" id="cardDropzone" onclick="document.getElementById('cardFileInput').click()">
+                <div class="dropzone-icon-wrap">
+                  <svg class="icon-lg icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></svg>
+                </div>
+                <div style="font-family:var(--font-display); font-weight:700; font-size:0.9rem; color:var(--gold-champagne); letter-spacing:0.02em;">
+                  Arraste e solte a imagem da carta ou clique para selecionar
+                </div>
+                <div style="font-size:0.76rem; color:var(--text-secondary); margin-top:0.3rem;">
+                  O nome do jogador é detectado e aplicado automaticamente na análise ao enviar a carta
+                </div>
+                <input type="file" id="cardFileInput" accept="image/png,image/jpeg,image/webp,image/*" style="display:none;" />
+              </div>
+            </div>
+
+            <div id="import-panel-link" style="display:none; margin-bottom:1.2rem;">
+              <div class="field-group">
+                <label>Endereço da carta (FUTBIN, FUT.GG ou plataforma compatível)</label>
+                <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                  <input type="url" id="cardUrlInput" placeholder="https://www.futbin.com/25/player/..." style="flex:1; min-width:220px;" />
+                  <button class="btn-outline" type="button" onclick="processCardLink()">Validar &amp; Importar</button>
+                </div>
+              </div>
+              <div id="linkFeedback" class="alert-box" style="display:none;"></div>
+            </div>
+
+            <div class="form-grid">
+              <div class="field-group"><label>Nome do Jogador</label><input type="text" id="inpName" value="J. WESLEY" oninput="syncFormToCard()" /></div>
+              <div class="field-group"><label>Overall</label><input type="number" id="inpOvr" min="40" max="99" value="81" oninput="syncFormToCard()" /></div>
+              <div class="field-group">
+                <label>Posição</label>
+                <select id="inpPos" onchange="syncFormToCard()">
+                  <option value="ATA">ATA (Centroavante)</option>
+                  <option value="SA">SA (Segundo Atacante)</option>
+                  <option value="PE">PE (Ponta Esquerda)</option>
+                  <option value="PD" selected>PD (Ponta Direita)</option>
+                  <option value="MEI">MEI (Meia Armador)</option>
+                  <option value="MC">MC (Meio-Campista)</option>
+                  <option value="VOL">VOL (Volante)</option>
+                  <option value="ZAG">ZAG (Zagueiro)</option>
+                  <option value="LE">LE (Lateral Esquerdo)</option>
+                  <option value="LD">LD (Lateral Direito)</option>
+                  <option value="GOL">GOL (Goleiro)</option>
+                </select>
+              </div>
+              <div class="field-group"><label>Edição / Origem</label><input type="text" id="inpEdition" value="Peladômetro • Ouro" oninput="syncFormToCard()" /></div>
+              <div class="field-group"><label>Clube / Time</label><input type="text" id="inpClub" value="Real Ademar F.C." oninput="syncFormToCard()" /></div>
+              <div class="field-group"><label>Nacionalidade</label><input type="text" id="inpNation" value="Brasil" oninput="syncFormToCard()" /></div>
+            </div>
+
+            <div class="stats-input-grid">
+              <div class="stat-box-input"><label>RIT / PAC</label><input type="number" id="inpPac" min="1" max="99" value="89" oninput="syncFormToCard()" /></div>
+              <div class="stat-box-input"><label>FIN / SHO</label><input type="number" id="inpSho" min="1" max="99" value="84" oninput="syncFormToCard()" /></div>
+              <div class="stat-box-input"><label>PAS</label><input type="number" id="inpPas" min="1" max="99" value="74" oninput="syncFormToCard()" /></div>
+              <div class="stat-box-input"><label>DRI</label><input type="number" id="inpDri" min="1" max="99" value="77" oninput="syncFormToCard()" /></div>
+              <div class="stat-box-input"><label>DEF</label><input type="number" id="inpDef" min="1" max="99" value="62" oninput="syncFormToCard()" /></div>
+              <div class="stat-box-input"><label>FIS / PHY</label><input type="number" id="inpPhy" min="1" max="99" value="82" oninput="syncFormToCard()" /></div>
+            </div>
+
+            <div style="display:flex; flex-wrap:wrap; gap:0.75rem; align-items:center;">
+              <button class="btn-gold" onclick="triggerCinematicScan()">
+                <svg class="icon" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" /></svg>
+                <span>Iniciar Escaneamento &amp; Comparar</span>
+              </button>
+              <button class="btn-outline" onclick="openShareStudio()">
+                <svg class="icon" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><line x1="8.59" y1="13.51" x2="15.42" y2="17.49" /><line x1="15.41" y1="6.51" x2="8.59" y2="10.49" /></svg>
+                <span>Compartilhar comparação</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="panel" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div class="panel-header">
+              <div class="panel-title">
+                <svg class="icon" viewBox="0 0 24 24"><path d="M12 2L4 5.5v6.2c0 5.1 3.4 9.8 8 11.3 4.6-1.5 8-6.2 8-11.3V5.5L12 2z" /></svg>
+                <span>Carta em Análise</span>
+              </div>
+              <span class="badge-gold" id="dnaArchetypeBadge">Velocista Driblador</span>
+            </div>
+            <div class="card-stage" id="analyzedCardStage"></div>
+            <div style="text-align:center; font-size:0.78rem; color:var(--text-secondary); margin-top:0.5rem; padding-top:0.85rem; border-top:1px solid var(--border-hairline);">
+              Ponderação vetorial calibrada para a função tática da posição <strong id="lblPosWeight" style="color:var(--gold-luminous); font-family:var(--font-mono);">PD</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel matchup-showcase" id="resultsDashboard">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">
+                <svg class="icon" viewBox="0 0 24 24"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5" /><line x1="13" y1="19" x2="19" y2="13" /><line x1="16" y1="16" x2="20" y2="20" /><line x1="19" y1="21" x2="21" y2="19" /></svg>
+                <span>PLAYER MATCHUP — Equivalentes Atuais (EA FC 25 / FC 26)</span>
+              </div>
+              <div class="panel-subtitle" id="matchupRuleSubtitle">
+                Filtrado por mesma posição exata e diferença máxima de ±7 pontos de Overall nas edições EA FC 25 e FC 26
+              </div>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:0.55rem; align-items:center;">
+              <div class="import-tabs" style="margin:0;">
+                <button class="sub-tab active" data-topn="3" onclick="setTopCount(3)">TOP 3</button>
+                <button class="sub-tab" data-topn="5" onclick="setTopCount(5)">TOP 5</button>
+                <button class="sub-tab" data-topn="10" onclick="setTopCount(10)">TOP 10</button>
+              </div>
+              <button class="btn-outline" onclick="saveCurrentToFavorites()">
+                <svg class="icon-sm icon" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" /></svg>
+                <span>Favoritar</span>
+              </button>
+              <button class="btn-gold" onclick="openShareStudio()">
+                <svg class="icon-sm icon" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><line x1="8.59" y1="13.51" x2="15.42" y2="17.49" /><line x1="15.41" y1="6.51" x2="8.59" y2="10.49" /></svg>
+                <span>Compartilhar comparação</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="matchup-arena">
+            <div class="analyzed-pedestal">
+              <span class="badge-gold">PLAYER ANALYZED</span>
+              <div id="matchupOriginalSlot"></div>
+            </div>
+            <div class="vs-medallion">VS</div>
+            <div class="matches-carousel" id="matchesCarousel"></div>
+          </div>
+
+          <div class="h2h-grid">
+            <div class="radar-container">
+              <div style="font-family:var(--font-display); font-weight:800; font-size:0.84rem; color:var(--gold-champagne); text-transform:uppercase; letter-spacing:0.1em; margin-bottom:0.5rem;">
+                PLAYER DNA — Assinatura Estatística
+              </div>
+              <canvas id="dnaRadarCanvas" width="340" height="300"></canvas>
+              <div class="legend-row">
+                <span><i class="legend-dot" style="background:var(--gold-luminous);"></i><span id="legendOrigName">J. WESLEY</span></span>
+                <span><i class="legend-dot" style="background:var(--silver-platinum);"></i><span id="legendCompName">Equivalente</span></span>
+              </div>
+            </div>
+
+            <div style="display:flex; flex-direction:column; justify-content:space-between;">
+              <div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.85rem; gap:0.5rem; flex-wrap:wrap;">
+                  <div style="font-family:var(--font-display); font-weight:800; font-size:0.88rem; letter-spacing:0.04em; text-transform:uppercase; color:var(--text-primary);">
+                    Comparação Técnica: <span id="h2hTitle" style="color:var(--gold-luminous);"></span>
+                  </div>
+                  <span class="sim-pill high" id="h2hSimBadge">92% Similar</span>
+                </div>
+                <div class="stat-compare-list" id="statCompareList"></div>
+              </div>
+              <div class="scouting-report-box" id="scoutingExplanation"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ABA 2: COMPARAR GERAÇÕES -->
+      <section id="view-generations" class="view-section">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">
+                <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+                <span>Scouting Histórico — Comparação Entre Gerações</span>
+              </div>
+              <div class="panel-subtitle" id="genSubtitleText">
+                TOP 10 equivalentes de gerações antigas sincronizados automaticamente com a posição da carta analisada.
+              </div>
+            </div>
+            <span class="badge-gold" id="genActivePosBadge">TOP 10 • MESMA POSIÇÃO</span>
+          </div>
+
+          <div id="genEvaluatedCardBanner" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1rem; background:var(--bg-slot); border:1px solid var(--border-gold-subtle); border-radius:12px; padding:0.9rem 1.15rem; margin-bottom:1.35rem;">
+            <div style="display:flex; align-items:center; gap:0.85rem;">
+              <div id="genBannerAvatar" style="width:44px; height:44px; border-radius:50%; background:rgba(212,175,55,0.14); border:1px solid var(--border-gold-strong); display:flex; align-items:center; justify-content:center; font-family:var(--font-editorial); font-weight:400; color:var(--gold-luminous); overflow:hidden;">JW</div>
+              <div>
+                <div style="font-family:var(--font-display); font-size:0.68rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold-primary);">Carta Avaliada em Referência</div>
+                <div id="genBannerTitle" style="font-family:var(--font-display); font-size:0.98rem; font-weight:800; color:var(--text-primary);">J. WESLEY • 81 PD</div>
+              </div>
+            </div>
+            <div id="genBannerStats" style="display:flex; flex-wrap:wrap; gap:0.55rem; font-family:var(--font-mono); font-size:0.76rem; font-weight:800; color:var(--gold-champagne);"></div>
+          </div>
+
+          <div class="form-grid" style="max-width:980px; margin-bottom:1.5rem;">
+            <div class="field-group">
+              <label>Carta / Jogador de Referência</label>
+              <select id="genSourceSelect" onchange="renderGenerationComparison()"></select>
+            </div>
+            <div class="field-group">
+              <label>Filtro de Posição (Gerações Antigas)</label>
+              <select id="genPosFilterSelect" onchange="renderGenerationComparison()">
+                <option value="SAME" selected>Mesma Posição da Carta Analisada</option>
+                <option value="ALL">Todas as Posições</option>
+                <option value="ATA">ATA (Centroavantes)</option>
+                <option value="PD">PD (Pontas Direitas)</option>
+                <option value="PE">PE (Pontas Esquerdas)</option>
+                <option value="MEI">MEI (Meias Armadores)</option>
+                <option value="MC">MC (Meio-Campistas)</option>
+                <option value="VOL">VOL (Volantes)</option>
+                <option value="ZAG">ZAG (Zagueiros)</option>
+                <option value="LD">LD (Laterais Direitos)</option>
+                <option value="LE">LE (Laterais Esquerdos)</option>
+                <option value="GOL">GOL (Goleiros)</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label>Filtrar Edição Histórica</label>
+              <select id="genTargetEraSelect" onchange="renderGenerationComparison()">
+                <option value="CLASSIC" selected>Todas as Gerações Antigas (FIFA 07 – 23 &amp; Ícones)</option>
+                <option value="FIFA 07">FIFA 07 &amp; Ícones Clássicos</option>
+                <option value="FIFA 17">FIFA 17</option>
+                <option value="FIFA 21-23">FIFA 21 / FIFA 22 / FIFA 23</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="generationResultsGrid" class="db-grid"></div>
+        </div>
+      </section>
+
+      <!-- ABA 3: BASE EA FC / ÍCONES -->
+      <section id="view-database" class="view-section">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              <svg class="icon" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3" /><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5" /></svg>
+              <span>Banco de Dados Histórico Verificado</span>
+            </div>
+            <div style="display:flex; gap:0.55rem; flex-wrap:wrap;">
+              <input type="text" id="dbSearchInput" placeholder="Buscar por nome, clube ou edição..." oninput="renderDatabaseGrid()"
+                style="background:var(--bg-slot); border:1px solid var(--border-hairline); border-radius:9px; padding:0.5rem 0.85rem; color:var(--text-primary); font-size:0.82rem; outline:none;" />
+              <select id="dbPosFilter" onchange="renderDatabaseGrid()"
+                style="background:var(--bg-slot); border:1px solid var(--border-hairline); border-radius:9px; padding:0.5rem 0.85rem; color:var(--text-primary); font-size:0.82rem; outline:none;">
+                <option value="ALL">Todas Posições</option>
+                <option value="ATA">ATA</option>
+                <option value="PE">PE</option>
+                <option value="PD">PD</option>
+                <option value="MEI">MEI</option>
+                <option value="MC">MC</option>
+                <option value="VOL">VOL</option>
+                <option value="ZAG">ZAG</option>
+                <option value="LD">LD</option>
+                <option value="LE">LE</option>
+                <option value="GOL">GOL</option>
+              </select>
+            </div>
+          </div>
+          <div id="databaseGrid" class="db-grid"></div>
+        </div>
+      </section>
+
+      <!-- ABA 4: HISTÓRICO & FAVORITOS -->
+      <section id="view-history" class="view-section">
+        <div class="scanner-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title">
+                <svg class="icon" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" /></svg>
+                <span>Comparações Favoritas</span>
+              </div>
+            </div>
+            <div id="favoritesListContainer" style="display:flex; flex-direction:column; gap:0.75rem;"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title">
+                <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+                <span>Histórico de Análises</span>
+              </div>
+              <button class="btn-outline" style="padding:0.4rem 0.75rem; font-size:0.72rem;" onclick="clearHistory()">Limpar</button>
+            </div>
+            <div id="historyListContainer" style="display:flex; flex-direction:column; gap:0.75rem;"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- OVERLAY DE ESCANEAMENTO -->
+  <div class="scan-overlay" id="scanOverlay">
+    <div class="scanner-frame">
+      <div class="laser-beam"></div>
+      <div id="scanCardContainer"></div>
+    </div>
+    <div class="scan-status-text" id="scanStatusText">Iniciando Escaneamento Óptico...</div>
+    <div class="scan-progress-bar">
+      <div class="scan-progress-fill" id="scanProgressFill"></div>
+    </div>
+    <button class="btn-outline" style="margin-top:1.35rem;" onclick="finishScanImmediately()">
+      Pular Animação
+    </button>
+  </div>
+
+  <!-- MODAL GOLDEN SHARE -->
+  <div class="modal-backdrop" id="shareModalBackdrop">
+    <div class="share-modal">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">
+            <svg class="icon" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><line x1="8.59" y1="13.51" x2="15.42" y2="17.49" /><line x1="15.41" y1="6.51" x2="8.59" y2="10.49" /></svg>
+            <span>GOLDEN SHARE — Estúdio de Compartilhamento Visual</span>
+          </div>
+          <div class="panel-subtitle">
+            Exporte arte oficial em alta definição ou gere um link público exclusivo da análise
+          </div>
+        </div>
+        <button class="btn-outline" onclick="closeShareStudio()">Fechar</button>
+      </div>
+
+      <div class="share-studio-grid">
+        <div class="canvas-preview-box">
+          <canvas id="sharePosterCanvas" width="1080" height="1080"></canvas>
+          <img id="sharePosterImage" alt="Arte Oficial de Comparação GOLDEN SCOUT" onclick="openFullscreenPoster()" />
+          <div class="mobile-save-hint" id="mobileSaveHint">
+            Toque em "Salvar Imagem no Celular" ou pressione e segure sobre a imagem acima para salvar na galeria.
+          </div>
+          <div style="font-family:var(--font-mono); font-size:0.72rem; color:var(--text-secondary); margin-top:0.55rem;" id="canvasDimLabel">
+            Resolução de exportação: 1080 × 1080 px (Publicação Quadrada) • TOP 3
+          </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:1rem;">
+          <div class="field-group">
+            <label>Formato de Exportação</label>
+            <select id="shareFormatSelect" onchange="renderSharePoster()">
+              <option value="1080x1080">1080 × 1080 px — Quadrado (Instagram / Feed)</option>
+              <option value="1080x1350">1080 × 1350 px — Vertical (Retrato 4:5)</option>
+              <option value="1080x1920">1080 × 1920 px — Stories (9:16 Vertical)</option>
+              <option value="1920x1080">1920 × 1080 px — Horizontal (Discord / Comunidades)</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label>Base de Jogadores na Arte</label>
+            <select id="shareEraSelect" onchange="renderSharePoster()">
+              <option value="MODERN" selected>Jogadores Atuais (EA FC 25 / FC 26)</option>
+              <option value="CLASSIC">Gerações Antigas (FIFA 07 – 23 &amp; Ícones)</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label>Quantidade de Equivalentes na Arte</label>
+            <select id="shareTopSelect" onchange="renderSharePoster()">
+              <option value="3" selected>TOP 3 Jogadores Mais Semelhantes</option>
+              <option value="5">TOP 5 Jogadores Mais Semelhantes</option>
+              <option value="10">TOP 10 Jogadores Mais Semelhantes</option>
+            </select>
+          </div>
+
+          <div id="manualMatchPickerWrap" style="background:var(--bg-slot); border:1px solid var(--border-hairline); border-radius:10px; padding:0.75rem 0.9rem;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem; margin-bottom:0.45rem;">
+              <span style="font-family:var(--font-display); font-size:0.74rem; font-weight:800; text-transform:uppercase; color:var(--gold-champagne);">Seleção Manual de Equivalentes</span>
+              <input type="checkbox" id="chkManualMatchSelection" onchange="renderSharePoster()" />
+            </div>
+            <div id="manualMatchChecklist" style="display:flex; flex-direction:column; gap:0.35rem; max-height:132px; overflow-y:auto; font-size:0.76rem; color:var(--text-secondary);"></div>
+          </div>
+
+          <div>
+            <div class="toggle-row">
+              <span>Exibir Gráfico PLAYER DNA</span>
+              <input type="checkbox" id="chkShareRadar" checked onchange="renderSharePoster()" />
+            </div>
+            <div class="toggle-row">
+              <span>Exibir Atributos Individuais (6 Stats)</span>
+              <input type="checkbox" id="chkShareStats" checked onchange="renderSharePoster()" />
+            </div>
+            <div class="toggle-row">
+              <span>Modo Anônimo (Ocultar foto enviada)</span>
+              <input type="checkbox" id="chkShareAnon" onchange="renderSharePoster()" />
+            </div>
+          </div>
+
+          <button class="btn-gold" style="width:100%;" onclick="downloadShareImage()">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
+            <span>Salvar Imagem no Celular / Baixar PNG</span>
+          </button>
+
+          <button class="btn-outline" style="width:100%;" onclick="openFullscreenPoster()">
+            <svg class="icon" viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9" /><polyline points="9 21 3 21 3 15" /><line x1="21" y1="3" x2="14" y2="10" /><line x1="3" y1="21" x2="10" y2="14" /></svg>
+            <span>Abrir Arte em Tela Cheia (Toque Longo)</span>
+          </button>
+
+          <div style="background:var(--bg-slot); padding:0.95rem; border-radius:12px; border:1px solid var(--border-gold-subtle);">
+            <div style="font-family:var(--font-display); font-size:0.72rem; font-weight:800; letter-spacing:0.08em; color:var(--gold-luminous); text-transform:uppercase; margin-bottom:0.5rem;">
+              Compartilhar por Link Público
+            </div>
+            <div style="display:flex; gap:0.45rem; margin-bottom:0.6rem;">
+              <input type="text" id="publicShareUrlInput" readonly
+                style="flex:1; background:var(--bg-obsidian); border:1px solid var(--border-hairline); border-radius:8px; padding:0.48rem 0.65rem; color:var(--gold-champagne); font-family:var(--font-mono); font-size:0.75rem;" />
+              <button class="btn-outline" style="padding:0.45rem 0.75rem;" onclick="copyShareLink()">Copiar</button>
+              <button class="btn-outline" style="padding:0.45rem 0.75rem;" onclick="nativeShareLink()">Enviar</button>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:0.45rem; justify-content:space-between; align-items:center; font-size:0.75rem;">
+              <label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer; color:var(--text-secondary);">
+                <input type="checkbox" id="chkLinkPublic" checked onchange="toggleShareLinkPrivacy()" />
+                <span>Link Público Ativo</span>
+              </label>
+              <button class="btn-outline" style="padding:0.35rem 0.65rem; font-size:0.7rem;" onclick="previewPublicSharePage()">
+                Abrir Página Pública
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <div class="section-kicker">Canais de Distribuição</div>
+            <div class="social-grid">
+              <button class="social-btn" onclick="shareToSocial('whatsapp')">WhatsApp</button>
+              <button class="social-btn" onclick="shareToSocial('instagram')">Instagram Stories</button>
+              <button class="social-btn" onclick="shareToSocial('discord')">Discord</button>
+              <button class="social-btn" onclick="shareToSocial('twitter')">X (Twitter)</button>
+              <button class="social-btn" onclick="shareToSocial('facebook')">Facebook</button>
+              <button class="social-btn" onclick="shareToSocial('telegram')">Telegram</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TELA CHEIA DO PÔSTER -->
+  <div class="fullscreen-poster-overlay" id="fullscreenPosterOverlay" onclick="if(event.target===this) closeFullscreenPoster()">
+    <div style="font-family:var(--font-display); font-size:0.78rem; font-weight:700; letter-spacing:0.08em; color:var(--gold-luminous); text-transform:uppercase; text-align:center;">
+      Pressione e segure sobre a imagem para salvar na galeria
+    </div>
+    <img id="fullscreenPosterImg" alt="Arte GOLDEN SCOUT em Tela Cheia" />
+    <div style="display:flex; gap:0.75rem; flex-wrap:wrap; justify-content:center;">
+      <button class="btn-gold" onclick="downloadShareImage()">Compartilhar / Salvar PNG</button>
+      <button class="btn-outline" onclick="closeFullscreenPoster()">Fechar Tela Cheia</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toastMsg"></div>
+
+  <script>
+    // =========================================================================
+    // BASE DE DADOS VERIFICADA DE JOGADORES (EA FC 25/26 & GERAÇÕES ANTIGAS)
+    // =========================================================================
+    const PLAYERS_DB = [
+      // ATACANTES / PONTAS ATUAIS (EA FC 25 / FC 26)
+      { id: 'fc26-mbappe', name: 'K. MBAPPÉ', overall: 91, position: 'ATA', edition: 'EA FC 26', era: 'MODERN', club: 'Real Madrid', nation: 'França', stats: { pac: 97, sho: 90, pas: 80, dri: 92, def: 36, phy: 78 } },
+      { id: 'fc26-vinijr', name: 'VINI JR.', overall: 90, position: 'PE', edition: 'EA FC 26', era: 'MODERN', club: 'Real Madrid', nation: 'Brasil', stats: { pac: 95, sho: 84, pas: 81, dri: 91, def: 29, phy: 69 } },
+      { id: 'fc26-salah', name: 'M. SALAH', overall: 89, position: 'PD', edition: 'EA FC 26', era: 'MODERN', club: 'Liverpool', nation: 'Egito', stats: { pac: 89, sho: 87, pas: 82, dri: 88, def: 45, phy: 75 } },
+      { id: 'fc26-yamal', name: 'LAMINE YAMAL', overall: 86, position: 'PD', edition: 'EA FC 26', era: 'MODERN', club: 'FC Barcelona', nation: 'Espanha', stats: { pac: 87, sho: 80, pas: 83, dri: 90, def: 28, phy: 58 } },
+      { id: 'fc26-saka', name: 'B. SAKA', overall: 88, position: 'PD', edition: 'EA FC 26', era: 'MODERN', club: 'Arsenal', nation: 'Inglaterra', stats: { pac: 86, sho: 83, pas: 84, dri: 88, def: 60, phy: 71 } },
+      { id: 'fc26-rodrygo', name: 'RODRYGO', overall: 86, position: 'PD', edition: 'EA FC 26', era: 'MODERN', club: 'Real Madrid', nation: 'Brasil', stats: { pac: 89, sho: 82, pas: 80, dri: 88, def: 33, phy: 64 } },
+      { id: 'fc25-raphinha', name: 'RAPHINHA', overall: 85, position: 'PD', edition: 'EA FC 25', era: 'MODERN', club: 'FC Barcelona', nation: 'Brasil', stats: { pac: 91, sho: 81, pas: 80, dri: 86, def: 53, phy: 73 } },
+      { id: 'fc26-mbeumo', name: 'B. MBEUMO', overall: 82, position: 'PD', edition: 'EA FC 26', era: 'MODERN', club: 'Brentford', nation: 'Camarões', stats: { pac: 88, sho: 82, pas: 76, dri: 81, def: 46, phy: 79 } },
+      { id: 'fc25-bowen', name: 'J. BOWEN', overall: 83, position: 'PD', edition: 'EA FC 25', era: 'MODERN', club: 'West Ham', nation: 'Inglaterra', stats: { pac: 85, sho: 83, pas: 77, dri: 82, def: 52, phy: 76 } },
+      { id: 'fc26-kulusevski', name: 'D. KULUSEVSKI', overall: 83, position: 'PD', edition: 'EA FC 26', era: 'MODERN', club: 'Tottenham', nation: 'Suécia', stats: { pac: 82, sho: 79, pas: 82, dri: 84, def: 56, phy: 81 } },
+      { id: 'fc25-inaki', name: 'IÑAKI WILLIAMS', overall: 82, position: 'PD', edition: 'EA FC 25', era: 'MODERN', club: 'Athletic Club', nation: 'Gana', stats: { pac: 94, sho: 80, pas: 74, dri: 79, def: 42, phy: 83 } },
+      { id: 'fc26-savinho', name: 'SAVINHO', overall: 82, position: 'PD', edition: 'EA FC 26', era: 'MODERN', club: 'Manchester City', nation: 'Brasil', stats: { pac: 89, sho: 74, pas: 78, dri: 87, def: 34, phy: 62 } },
+      { id: 'fc25-pulisc', name: 'C. PULISIC', overall: 83, position: 'PD', edition: 'EA FC 25', era: 'MODERN', club: 'AC Milan', nation: 'EUA', stats: { pac: 88, sho: 80, pas: 79, dri: 85, def: 44, phy: 66 } },
+      { id: 'fc26-kubotake', name: 'T. KUBO', overall: 82, position: 'PD', edition: 'EA FC 26', era: 'MODERN', club: 'Real Sociedad', nation: 'Japão', stats: { pac: 86, sho: 77, pas: 79, dri: 86, def: 41, phy: 63 } },
+      { id: 'fc25-bakayoko', name: 'J. BAKAYOKO', overall: 80, position: 'PD', edition: 'EA FC 25', era: 'MODERN', club: 'PSV', nation: 'Bélgica', stats: { pac: 89, sho: 78, pas: 74, dri: 83, def: 36, phy: 72 } },
+      { id: 'fc26-estevao', name: 'ESTÊVÃO', overall: 79, position: 'PD', edition: 'EA FC 26', era: 'MODERN', club: 'Chelsea', nation: 'Brasil', stats: { pac: 87, sho: 76, pas: 75, dri: 85, def: 32, phy: 60 } },
+      { id: 'fc25-adama', name: 'ADAMA TRAORÉ', overall: 78, position: 'PD', edition: 'EA FC 25', era: 'MODERN', club: 'Fulham', nation: 'Espanha', stats: { pac: 95, sho: 71, pas: 70, dri: 83, def: 38, phy: 86 } },
+      { id: 'fc26-luizhenrique', name: 'LUIZ HENRIQUE', overall: 81, position: 'PD', edition: 'EA FC 26', era: 'MODERN', club: 'Zenit', nation: 'Brasil', stats: { pac: 90, sho: 78, pas: 75, dri: 84, def: 45, phy: 79 } },
+      { id: 'fc26-haaland', name: 'E. HAALAND', overall: 91, position: 'ATA', edition: 'EA FC 26', era: 'MODERN', club: 'Manchester City', nation: 'Noruega', stats: { pac: 88, sho: 92, pas: 70, dri: 81, def: 45, phy: 88 } },
+      { id: 'fc26-kane', name: 'H. KANE', overall: 90, position: 'ATA', edition: 'EA FC 26', era: 'MODERN', club: 'FC Bayern', nation: 'Inglaterra', stats: { pac: 68, sho: 93, pas: 84, dri: 83, def: 49, phy: 83 } },
+      { id: 'fc26-lautaro', name: 'L. MARTÍNEZ', overall: 89, position: 'ATA', edition: 'EA FC 26', era: 'MODERN', club: 'Inter', nation: 'Argentina', stats: { pac: 83, sho: 88, pas: 76, dri: 86, def: 54, phy: 85 } },
+      { id: 'fc26-isak', name: 'A. ISAK', overall: 86, position: 'ATA', edition: 'EA FC 26', era: 'MODERN', club: 'Newcastle Utd', nation: 'Suécia', stats: { pac: 86, sho: 85, pas: 75, dri: 86, def: 39, phy: 76 } },
+      { id: 'fc25-gyokeres', name: 'V. GYÖKERES', overall: 85, position: 'ATA', edition: 'EA FC 25', era: 'MODERN', club: 'Sporting CP', nation: 'Suécia', stats: { pac: 90, sho: 84, pas: 72, dri: 82, def: 38, phy: 89 } },
+      { id: 'fc25-watkins', name: 'O. WATKINS', overall: 85, position: 'ATA', edition: 'EA FC 25', era: 'MODERN', club: 'Aston Villa', nation: 'Inglaterra', stats: { pac: 87, sho: 84, pas: 75, dri: 81, def: 46, phy: 82 } },
+      { id: 'fc26-alvarez', name: 'J. ÁLVAREZ', overall: 85, position: 'ATA', edition: 'EA FC 26', era: 'MODERN', club: 'Atlético Madrid', nation: 'Argentina', stats: { pac: 85, sho: 85, pas: 80, dri: 86, def: 56, phy: 78 } },
+      { id: 'fc26-endrick', name: 'ENDRICK', overall: 80, position: 'ATA', edition: 'EA FC 26', era: 'MODERN', club: 'Real Madrid', nation: 'Brasil', stats: { pac: 88, sho: 80, pas: 68, dri: 81, def: 34, phy: 79 } },
+      { id: 'fc25-darwin', name: 'DARWIN NÚÑEZ', overall: 82, position: 'ATA', edition: 'EA FC 25', era: 'MODERN', club: 'Liverpool', nation: 'Uruguai', stats: { pac: 90, sho: 81, pas: 70, dri: 78, def: 44, phy: 86 } },
+      { id: 'fc26-pedro', name: 'PEDRO', overall: 81, position: 'ATA', edition: 'EA FC 26', era: 'MODERN', club: 'Flamengo', nation: 'Brasil', stats: { pac: 71, sho: 83, pas: 74, dri: 79, def: 35, phy: 80 } },
+      { id: 'fc26-leao', name: 'RAFAEL LEÃO', overall: 86, position: 'PE', edition: 'EA FC 26', era: 'MODERN', club: 'AC Milan', nation: 'Portugal', stats: { pac: 94, sho: 80, pas: 78, dri: 87, def: 28, phy: 78 } },
+      { id: 'fc25-son', name: 'H. SON', overall: 87, position: 'PE', edition: 'EA FC 25', era: 'MODERN', club: 'Tottenham', nation: 'Coreia do Sul', stats: { pac: 87, sho: 89, pas: 82, dri: 85, def: 42, phy: 69 } },
+      { id: 'fc26-kvara', name: 'KVARATSKHELIA', overall: 86, position: 'PE', edition: 'EA FC 26', era: 'MODERN', club: 'PSG', nation: 'Geórgia', stats: { pac: 86, sho: 82, pas: 81, dri: 89, def: 41, phy: 74 } },
+      { id: 'fc25-luisdiaz', name: 'LUIS DÍAZ', overall: 85, position: 'PE', edition: 'EA FC 25', era: 'MODERN', club: 'Liverpool', nation: 'Colômbia', stats: { pac: 91, sho: 81, pas: 77, dri: 87, def: 43, phy: 73 } },
+      { id: 'fc26-nico', name: 'NICO WILLIAMS', overall: 85, position: 'PE', edition: 'EA FC 26', era: 'MODERN', club: 'Athletic Club', nation: 'Espanha', stats: { pac: 94, sho: 78, pas: 79, dri: 86, def: 36, phy: 68 } },
+      { id: 'fc25-martinelli', name: 'G. MARTINELLI', overall: 83, position: 'PE', edition: 'EA FC 25', era: 'MODERN', club: 'Arsenal', nation: 'Brasil', stats: { pac: 90, sho: 79, pas: 76, dri: 84, def: 48, phy: 72 } },
+
+      // MEIAS / VOLANTES ATUAIS (EA FC 25 / FC 26)
+      { id: 'fc26-bellingham', name: 'J. BELLINGHAM', overall: 90, position: 'MEI', edition: 'EA FC 26', era: 'MODERN', club: 'Real Madrid', nation: 'Inglaterra', stats: { pac: 81, sho: 87, pas: 84, dri: 89, def: 78, phy: 84 } },
+      { id: 'fc26-wirtz', name: 'F. WIRTZ', overall: 89, position: 'MEI', edition: 'EA FC 26', era: 'MODERN', club: 'Bayer Leverkusen', nation: 'Alemanha', stats: { pac: 82, sho: 82, pas: 88, dri: 91, def: 52, phy: 65 } },
+      { id: 'fc26-musiala', name: 'J. MUSIALA', overall: 88, position: 'MEI', edition: 'EA FC 26', era: 'MODERN', club: 'FC Bayern', nation: 'Alemanha', stats: { pac: 85, sho: 81, pas: 81, dri: 92, def: 54, phy: 64 } },
+      { id: 'fc26-palmer', name: 'C. PALMER', overall: 87, position: 'MEI', edition: 'EA FC 26', era: 'MODERN', club: 'Chelsea', nation: 'Inglaterra', stats: { pac: 79, sho: 84, pas: 86, dri: 87, def: 49, phy: 68 } },
+      { id: 'fc25-odegaard', name: 'M. ØDEGAARD', overall: 89, position: 'MEI', edition: 'EA FC 25', era: 'MODERN', club: 'Arsenal', nation: 'Noruega', stats: { pac: 76, sho: 82, pas: 89, dri: 89, def: 66, phy: 67 } },
+      { id: 'fc25-bruno', name: 'BRUNO FERNANDES', overall: 87, position: 'MEI', edition: 'EA FC 25', era: 'MODERN', club: 'Manchester Utd', nation: 'Portugal', stats: { pac: 72, sho: 85, pas: 89, dri: 83, def: 67, phy: 75 } },
+      { id: 'fc26-xavisimons', name: 'XAVI SIMONS', overall: 84, position: 'MEI', edition: 'EA FC 26', era: 'MODERN', club: 'RB Leipzig', nation: 'Holanda', stats: { pac: 86, sho: 79, pas: 82, dri: 87, def: 55, phy: 67 } },
+      { id: 'fc25-paqueta', name: 'LUCAS PAQUETÁ', overall: 82, position: 'MEI', edition: 'EA FC 25', era: 'MODERN', club: 'West Ham', nation: 'Brasil', stats: { pac: 73, sho: 78, pas: 82, dri: 84, def: 71, phy: 77 } },
+      { id: 'fc26-valverde', name: 'F. VALVERDE', overall: 89, position: 'MC', edition: 'EA FC 26', era: 'MODERN', club: 'Real Madrid', nation: 'Uruguai', stats: { pac: 88, sho: 83, pas: 85, dri: 84, def: 81, phy: 85 } },
+      { id: 'fc26-pedri', name: 'PEDRI', overall: 87, position: 'MC', edition: 'EA FC 26', era: 'MODERN', club: 'FC Barcelona', nation: 'Espanha', stats: { pac: 78, sho: 73, pas: 86, dri: 89, def: 72, phy: 67 } },
+      { id: 'fc26-barella', name: 'N. BARELLA', overall: 87, position: 'MC', edition: 'EA FC 26', era: 'MODERN', club: 'Inter', nation: 'Itália', stats: { pac: 80, sho: 78, pas: 84, dri: 86, def: 81, phy: 76 } },
+      { id: 'fc25-macallister', name: 'A. MAC ALLISTER', overall: 86, position: 'MC', edition: 'EA FC 25', era: 'MODERN', club: 'Liverpool', nation: 'Argentina', stats: { pac: 72, sho: 81, pas: 86, dri: 84, def: 78, phy: 76 } },
+      { id: 'fc26-camavinga', name: 'E. CAMAVINGA', overall: 84, position: 'MC', edition: 'EA FC 26', era: 'MODERN', club: 'Real Madrid', nation: 'França', stats: { pac: 81, sho: 70, pas: 81, dri: 84, def: 80, phy: 81 } },
+      { id: 'fc26-gerson', name: 'GERSON', overall: 81, position: 'MC', edition: 'EA FC 26', era: 'MODERN', club: 'Flamengo', nation: 'Brasil', stats: { pac: 74, sho: 76, pas: 81, dri: 82, def: 75, phy: 82 } },
+      { id: 'fc26-rodri', name: 'RODRI', overall: 91, position: 'VOL', edition: 'EA FC 26', era: 'MODERN', club: 'Manchester City', nation: 'Espanha', stats: { pac: 66, sho: 80, pas: 86, dri: 84, def: 87, phy: 85 } },
+      { id: 'fc26-rice', name: 'D. RICE', overall: 87, position: 'VOL', edition: 'EA FC 26', era: 'MODERN', club: 'Arsenal', nation: 'Inglaterra', stats: { pac: 74, sho: 72, pas: 82, dri: 80, def: 85, phy: 84 } },
+      { id: 'fc25-tchouameni', name: 'A. TCHOUAMÉNI', overall: 85, position: 'VOL', edition: 'EA FC 25', era: 'MODERN', club: 'Real Madrid', nation: 'França', stats: { pac: 73, sho: 71, pas: 79, dri: 78, def: 84, phy: 85 } },
+      { id: 'fc26-brunoguimaraes', name: 'BRUNO GUIMARÃES', overall: 86, position: 'VOL', edition: 'EA FC 26', era: 'MODERN', club: 'Newcastle Utd', nation: 'Brasil', stats: { pac: 71, sho: 76, pas: 85, dri: 83, def: 81, phy: 81 } },
+      { id: 'fc25-caicedo', name: 'M. CAICEDO', overall: 83, position: 'VOL', edition: 'EA FC 25', era: 'MODERN', club: 'Chelsea', nation: 'Equador', stats: { pac: 76, sho: 66, pas: 78, dri: 79, def: 82, phy: 82 } },
+      { id: 'fc26-andretrindade', name: 'ANDRÉ', overall: 80, position: 'VOL', edition: 'EA FC 26', era: 'MODERN', club: 'Wolverhampton', nation: 'Brasil', stats: { pac: 74, sho: 64, pas: 78, dri: 80, def: 79, phy: 78 } },
+
+      // DEFENSORES & GOLEIROS ATUAIS (EA FC 25 / FC 26)
+      { id: 'fc26-vandijk', name: 'V. VAN DIJK', overall: 89, position: 'ZAG', edition: 'EA FC 26', era: 'MODERN', club: 'Liverpool', nation: 'Holanda', stats: { pac: 78, sho: 60, pas: 71, dri: 72, def: 89, phy: 87 } },
+      { id: 'fc26-saliba', name: 'W. SALIBA', overall: 88, position: 'ZAG', edition: 'EA FC 26', era: 'MODERN', club: 'Arsenal', nation: 'França', stats: { pac: 83, sho: 42, pas: 71, dri: 74, def: 88, phy: 84 } },
+      { id: 'fc26-rudiger', name: 'A. RÜDIGER', overall: 88, position: 'ZAG', edition: 'EA FC 26', era: 'MODERN', club: 'Real Madrid', nation: 'Alemanha', stats: { pac: 82, sho: 55, pas: 71, dri: 69, def: 87, phy: 86 } },
+      { id: 'fc25-rubendias', name: 'RÚBEN DIAS', overall: 88, position: 'ZAG', edition: 'EA FC 25', era: 'MODERN', club: 'Manchester City', nation: 'Portugal', stats: { pac: 68, sho: 41, pas: 70, dri: 69, def: 89, phy: 87 } },
+      { id: 'fc26-gabriel', name: 'GABRIEL MAGALHÃES', overall: 87, position: 'ZAG', edition: 'EA FC 26', era: 'MODERN', club: 'Arsenal', nation: 'Brasil', stats: { pac: 74, sho: 47, pas: 66, dri: 67, def: 87, phy: 86 } },
+      { id: 'fc25-militao', name: 'ÉDER MILITÃO', overall: 85, position: 'ZAG', edition: 'EA FC 25', era: 'MODERN', club: 'Real Madrid', nation: 'Brasil', stats: { pac: 85, sho: 50, pas: 70, dri: 72, def: 85, phy: 82 } },
+      { id: 'fc26-bremer', name: 'BREMER', overall: 86, position: 'ZAG', edition: 'EA FC 26', era: 'MODERN', club: 'Juventus', nation: 'Brasil', stats: { pac: 81, sho: 50, pas: 64, dri: 67, def: 86, phy: 86 } },
+      { id: 'fc25-murillo', name: 'MURILLO', overall: 80, position: 'ZAG', edition: 'EA FC 25', era: 'MODERN', club: 'Nottm Forest', nation: 'Brasil', stats: { pac: 80, sho: 52, pas: 69, dri: 73, def: 80, phy: 82 } },
+      { id: 'fc26-hakimi', name: 'A. HAKIMI', overall: 86, position: 'LD', edition: 'EA FC 26', era: 'MODERN', club: 'PSG', nation: 'Marrocos', stats: { pac: 92, sho: 76, pas: 80, dri: 82, def: 77, phy: 78 } },
+      { id: 'fc26-trent', name: 'T. ALEXANDER-ARNOLD', overall: 87, position: 'LD', edition: 'EA FC 26', era: 'MODERN', club: 'Real Madrid', nation: 'Inglaterra', stats: { pac: 76, sho: 72, pas: 90, dri: 81, def: 80, phy: 73 } },
+      { id: 'fc25-carvajal', name: 'DANI CARVAJAL', overall: 86, position: 'LD', edition: 'EA FC 25', era: 'MODERN', club: 'Real Madrid', nation: 'Espanha', stats: { pac: 81, sho: 64, pas: 79, dri: 81, def: 83, phy: 80 } },
+      { id: 'fc26-frimpong', name: 'J. FRIMPONG', overall: 85, position: 'LD', edition: 'EA FC 26', era: 'MODERN', club: 'Liverpool', nation: 'Holanda', stats: { pac: 94, sho: 66, pas: 77, dri: 85, def: 74, phy: 68 } },
+      { id: 'fc26-theo', name: 'THEO HERNÁNDEZ', overall: 87, position: 'LE', edition: 'EA FC 26', era: 'MODERN', club: 'AC Milan', nation: 'França', stats: { pac: 95, sho: 76, pas: 78, dri: 83, def: 79, phy: 85 } },
+      { id: 'fc25-grimaldo', name: 'GRIMALDO', overall: 86, position: 'LE', edition: 'EA FC 25', era: 'MODERN', club: 'Bayer Leverkusen', nation: 'Espanha', stats: { pac: 84, sho: 76, pas: 86, dri: 85, def: 77, phy: 71 } },
+      { id: 'fc26-nuno', name: 'NUNO MENDES', overall: 85, position: 'LE', edition: 'EA FC 26', era: 'MODERN', club: 'PSG', nation: 'Portugal', stats: { pac: 91, sho: 65, pas: 78, dri: 83, def: 79, phy: 78 } },
+      { id: 'fc26-alisson', name: 'ALISSON', overall: 89, position: 'GOL', edition: 'EA FC 26', era: 'MODERN', club: 'Liverpool', nation: 'Brasil', stats: { pac: 86, sho: 85, pas: 85, dri: 89, def: 56, phy: 90 } },
+      { id: 'fc26-courtois', name: 'T. COURTOIS', overall: 89, position: 'GOL', edition: 'EA FC 26', era: 'MODERN', club: 'Real Madrid', nation: 'Bélgica', stats: { pac: 85, sho: 89, pas: 76, dri: 88, def: 46, phy: 88 } },
+      { id: 'fc25-donnarumma', name: 'G. DONNARUMMA', overall: 89, position: 'GOL', edition: 'EA FC 25', era: 'MODERN', club: 'PSG', nation: 'Itália', stats: { pac: 90, sho: 84, pas: 73, dri: 90, def: 52, phy: 87 } },
+
+      // GERAÇÕES ANTIGAS & ÍCONES LENDÁRIOS (FIFA 07 – FIFA 23 & ÍCONES)
+      { id: 'icon-r9', name: 'RONALDO FENÔMENO', overall: 96, position: 'ATA', edition: 'Ícone Lendário', era: 'CLASSIC', club: 'Ícones', nation: 'Brasil', stats: { pac: 97, sho: 95, pas: 81, dri: 95, def: 45, phy: 79 } },
+      { id: 'icon-pele', name: 'PELÉ', overall: 98, position: 'MEI', edition: 'Ícone Lendário', era: 'CLASSIC', club: 'Ícones', nation: 'Brasil', stats: { pac: 95, sho: 96, pas: 93, dri: 96, def: 60, phy: 76 } },
+      { id: 'icon-r10', name: 'RONALDINHO', overall: 94, position: 'PE', edition: 'Ícone Lendário', era: 'CLASSIC', club: 'Ícones', nation: 'Brasil', stats: { pac: 92, sho: 90, pas: 91, dri: 95, def: 37, phy: 79 } },
+      { id: 'icon-henry', name: 'THIERRY HENRY', overall: 93, position: 'ATA', edition: 'FIFA 07 / Ícone', era: 'CLASSIC', club: 'Arsenal', nation: 'França', stats: { pac: 94, sho: 91, pas: 83, dri: 90, def: 53, phy: 80 } },
+      { id: 'icon-kaka', name: 'KAKÁ', overall: 91, position: 'MEI', edition: 'FIFA 07 / Ícone', era: 'CLASSIC', club: 'AC Milan', nation: 'Brasil', stats: { pac: 91, sho: 86, pas: 88, dri: 91, def: 44, phy: 73 } },
+      { id: 'icon-garrincha', name: 'GARRINCHA', overall: 94, position: 'PD', edition: 'Ícone Lendário', era: 'CLASSIC', club: 'Ícones', nation: 'Brasil', stats: { pac: 93, sho: 87, pas: 91, dri: 96, def: 41, phy: 68 } },
+      { id: 'icon-figo', name: 'LUÍS FIGO', overall: 92, position: 'PD', edition: 'Ícone Lendário', era: 'CLASSIC', club: 'Ícones', nation: 'Portugal', stats: { pac: 90, sho: 87, pas: 90, dri: 92, def: 40, phy: 76 } },
+      { id: 'icon-best', name: 'GEORGE BEST', overall: 93, position: 'PD', edition: 'Ícone Lendário', era: 'CLASSIC', club: 'Ícones', nation: 'Irlanda do Norte', stats: { pac: 93, sho: 91, pas: 84, dri: 94, def: 52, phy: 71 } },
+      { id: 'icon-jairzinho', name: 'JAIRZINHO', overall: 92, position: 'PD', edition: 'Ícone Lendário', era: 'CLASSIC', club: 'Ícones', nation: 'Brasil', stats: { pac: 92, sho: 90, pas: 82, dri: 91, def: 52, phy: 81 } },
+      { id: 'fifa17-bale', name: 'GARETH BALE', overall: 90, position: 'PD', edition: 'FIFA 17', era: 'CLASSIC', club: 'Real Madrid', nation: 'País de Gales', stats: { pac: 94, sho: 87, pas: 84, dri: 86, def: 57, phy: 83 } },
+      { id: 'fifa17-robben', name: 'ARJEN ROBBEN', overall: 87, position: 'PD', edition: 'FIFA 17', era: 'CLASSIC', club: 'FC Bayern', nation: 'Holanda', stats: { pac: 86, sho: 85, pas: 80, dri: 90, def: 32, phy: 66 } },
+      { id: 'fifa21-di-maria', name: 'Á. DI MARÍA', overall: 87, position: 'PD', edition: 'FIFA 21', era: 'CLASSIC', club: 'PSG', nation: 'Argentina', stats: { pac: 83, sho: 81, pas: 85, dri: 88, def: 48, phy: 68 } },
+      { id: 'fifa22-mahrez', name: 'RIYAD MAHREZ', overall: 86, position: 'PD', edition: 'FIFA 22', era: 'CLASSIC', club: 'Manchester City', nation: 'Argélia', stats: { pac: 81, sho: 79, pas: 81, dri: 90, def: 38, phy: 60 } },
+      { id: 'fifa17-willian', name: 'WILLIAN', overall: 85, position: 'PD', edition: 'FIFA 17', era: 'CLASSIC', club: 'Chelsea', nation: 'Brasil', stats: { pac: 88, sho: 79, pas: 81, dri: 86, def: 52, phy: 68 } },
+      { id: 'fifa21-hulk', name: 'HULK', overall: 82, position: 'PD', edition: 'FIFA 21', era: 'CLASSIC', club: 'Atlético-MG', nation: 'Brasil', stats: { pac: 82, sho: 84, pas: 78, dri: 79, def: 48, phy: 88 } },
+      { id: 'fifa17-cr7', name: 'CRISTIANO RONALDO', overall: 94, position: 'PE', edition: 'FIFA 17', era: 'CLASSIC', club: 'Real Madrid', nation: 'Portugal', stats: { pac: 92, sho: 92, pas: 81, dri: 91, def: 33, phy: 80 } },
+      { id: 'fifa17-messi', name: 'LIONEL MESSI', overall: 93, position: 'PD', edition: 'FIFA 17', era: 'CLASSIC', club: 'FC Barcelona', nation: 'Argentina', stats: { pac: 89, sho: 90, pas: 86, dri: 96, def: 26, phy: 61 } },
+      { id: 'fifa17-neymar', name: 'NEYMAR JR', overall: 92, position: 'PE', edition: 'FIFA 17', era: 'CLASSIC', club: 'FC Barcelona', nation: 'Brasil', stats: { pac: 91, sho: 84, pas: 78, dri: 95, def: 30, phy: 56 } },
+      { id: 'fifa07-adriano', name: 'ADRIANO IMPERADOR', overall: 91, position: 'ATA', edition: 'FIFA 07', era: 'CLASSIC', club: 'Inter', nation: 'Brasil', stats: { pac: 88, sho: 93, pas: 75, dri: 86, def: 42, phy: 95 } },
+      { id: 'fifa22-suarez', name: 'LUIS SUÁREZ', overall: 88, position: 'ATA', edition: 'FIFA 22', era: 'CLASSIC', club: 'Atlético Madrid', nation: 'Uruguai', stats: { pac: 72, sho: 89, pas: 82, dri: 84, def: 47, phy: 83 } },
+      { id: 'fifa21-aguero', name: 'SERGIO AGÜERO', overall: 89, position: 'ATA', edition: 'FIFA 21', era: 'CLASSIC', club: 'Manchester City', nation: 'Argentina', stats: { pac: 78, sho: 90, pas: 77, dri: 88, def: 33, phy: 73 } },
+      { id: 'fifa23-benzema', name: 'KARIM BENZEMA', overall: 91, position: 'ATA', edition: 'FIFA 23', era: 'CLASSIC', club: 'Real Madrid', nation: 'França', stats: { pac: 80, sho: 88, pas: 83, dri: 87, def: 39, phy: 78 } },
+      { id: 'icon-zidane', name: 'ZINEDINE ZIDANE', overall: 96, position: 'MEI', edition: 'Ícone Lendário', era: 'CLASSIC', club: 'Ícones', nation: 'França', stats: { pac: 85, sho: 92, pas: 96, dri: 95, def: 75, phy: 86 } },
+      { id: 'icon-vieira', name: 'PATRICK VIEIRA', overall: 91, position: 'VOL', edition: 'Ícone Lendário', era: 'CLASSIC', club: 'Ícones', nation: 'França', stats: { pac: 84, sho: 80, pas: 82, dri: 85, def: 90, phy: 91 } },
+      { id: 'icon-maldini', name: 'PAOLO MALDINI', overall: 94, position: 'ZAG', edition: 'Ícone Lendário', era: 'CLASSIC', club: 'Ícones', nation: 'Itália', stats: { pac: 86, sho: 56, pas: 75, dri: 72, def: 96, phy: 85 } },
+      { id: 'icon-cafu', name: 'CAFU', overall: 93, position: 'LD', edition: 'Ícone Lendário', era: 'CLASSIC', club: 'Ícones', nation: 'Brasil', stats: { pac: 93, sho: 68, pas: 84, dri: 85, def: 88, phy: 82 } },
+      { id: 'icon-rcarlos', name: 'ROBERTO CARLOS', overall: 91, position: 'LE', edition: 'Ícone Lendário', era: 'CLASSIC', club: 'Ícones', nation: 'Brasil', stats: { pac: 92, sho: 85, pas: 83, dri: 80, def: 85, phy: 84 } },
+      { id: 'icon-yashin', name: 'LEV YASHIN', overall: 94, position: 'GOL', edition: 'Ícone Lendário', era: 'CLASSIC', club: 'Ícones', nation: 'Rússia', stats: { pac: 95, sho: 89, pas: 75, dri: 96, def: 62, phy: 95 } }
+    ];
+
+    const QUICK_PRESETS = [
+      { label: 'J. Wesley (81 PD)', name: 'J. WESLEY', overall: 81, position: 'PD', edition: 'Peladômetro • Ouro', club: 'Real Ademar F.C.', nation: 'Brasil', stats: { pac: 89, sho: 84, pas: 74, dri: 77, def: 62, phy: 82 } },
+      { label: 'K. Mbappé (91 ATA)', name: 'K. MBAPPÉ', overall: 91, position: 'ATA', edition: 'EA FC 26', club: 'Real Madrid', nation: 'França', stats: { pac: 97, sho: 90, pas: 80, dri: 92, def: 36, phy: 78 } },
+      { label: 'J. Bellingham (90 MEI)', name: 'J. BELLINGHAM', overall: 90, position: 'MEI', edition: 'EA FC 26', club: 'Real Madrid', nation: 'Inglaterra', stats: { pac: 81, sho: 87, pas: 84, dri: 89, def: 78, phy: 84 } },
+      { label: 'V. van Dijk (89 ZAG)', name: 'V. VAN DIJK', overall: 89, position: 'ZAG', edition: 'EA FC 26', club: 'Liverpool', nation: 'Holanda', stats: { pac: 78, sho: 60, pas: 71, dri: 72, def: 89, phy: 87 } },
+      { label: 'Rodri (91 VOL)', name: 'RODRI', overall: 91, position: 'VOL', edition: 'EA FC 26', club: 'Manchester City', nation: 'Espanha', stats: { pac: 66, sho: 80, pas: 86, dri: 84, def: 87, phy: 85 } }
+    ];
+
+    // =========================================================================
+    // ESTADO GLOBAL DA APLICAÇÃO
+    // =========================================================================
+    const state = {
+      currentCard: {
+        name: 'J. WESLEY',
+        overall: 81,
+        position: 'PD',
+        edition: 'Peladômetro • Ouro',
+        club: 'Real Ademar F.C.',
+        nation: 'Brasil',
+        avatarUrl: null,
+        stats: { pac: 89, sho: 84, pas: 74, dri: 77, def: 62, phy: 82 }
+      },
+      topCount: 3,
+      rankedMatches: [],
+      selectedMatchIndex: 0,
+      manualSelectedIds: [],
+      history: [],
+      favorites: [],
+      sharedLinks: {},
+      activeShareId: null,
+      scanTimer: null
+    };
+
+    try {
+      const savedHist = localStorage.getItem('gs_history_v2');
+      const savedFavs = localStorage.getItem('gs_favorites_v2');
+      const savedLinks = localStorage.getItem('gs_links_v2');
+      if (savedHist) state.history = JSON.parse(savedHist);
+      if (savedFavs) state.favorites = JSON.parse(savedFavs);
+      if (savedLinks) state.sharedLinks = JSON.parse(savedLinks);
+    } catch (e) {}
+
+    function persistStorage() {
+      try {
+        localStorage.setItem('gs_history_v2', JSON.stringify(state.history.slice(0, 25)));
+        localStorage.setItem('gs_favorites_v2', JSON.stringify(state.favorites.slice(0, 25)));
+        localStorage.setItem('gs_links_v2', JSON.stringify(state.sharedLinks));
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // MOTOR DE SIMILARIDADE TÉCNICA PONDERADA POR POSIÇÃO (PLAYER DNA)
+    // =========================================================================
+    const POSITION_WEIGHTS = {
+      ATA: { pac: 1.25, sho: 1.45, pas: 0.75, dri: 1.15, def: 0.25, phy: 1.15 },
+      SA:  { pac: 1.20, sho: 1.35, pas: 1.05, dri: 1.25, def: 0.30, phy: 0.85 },
+      PE:  { pac: 1.40, sho: 1.15, pas: 1.05, dri: 1.35, def: 0.30, phy: 0.75 },
+      PD:  { pac: 1.40, sho: 1.15, pas: 1.05, dri: 1.35, def: 0.30, phy: 0.75 },
+      MEI: { pac: 0.95, sho: 1.10, pas: 1.45, dri: 1.40, def: 0.45, phy: 0.65 },
+      MC:  { pac: 0.90, sho: 0.90, pas: 1.35, dri: 1.20, def: 0.95, phy: 0.90 },
+      VOL: { pac: 0.85, sho: 0.65, pas: 1.15, dri: 0.90, def: 1.45, phy: 1.30 },
+      ZAG: { pac: 1.00, sho: 0.30, pas: 0.75, dri: 0.65, def: 1.60, phy: 1.45 },
+      LE:  { pac: 1.35, sho: 0.55, pas: 1.05, dri: 1.05, def: 1.25, phy: 1.00 },
+      LD:  { pac: 1.35, sho: 0.55, pas: 1.05, dri: 1.05, def: 1.25, phy: 1.00 },
+      GOL: { pac: 1.15, sho: 1.15, pas: 0.95, dri: 1.20, def: 0.50, phy: 1.15 }
+    };
+
+    function getArchetypeLabel(card) {
+      const s = card.stats;
+      const pos = card.position;
+      if (pos === 'GOL') return 'Muralha Ágil';
+      if (pos === 'ZAG') return s.pac >= 80 ? 'Zagueiro Veloz' : 'Xerife Imponente';
+      if (pos === 'LE' || pos === 'LD') return s.pac >= 88 ? 'Ala Explosivo' : 'Lateral Construtor';
+      if (pos === 'VOL') return s.pas >= 82 ? 'Regista Moderno' : 'Cão de Guarda';
+      if (pos === 'MC') return 'Motor Box-to-Box';
+      if (pos === 'MEI') return s.dri >= 88 ? 'Maestro Clássico' : 'Armador Dinâmico';
+      if (pos === 'PE' || pos === 'PD') {
+        if (s.pac >= 88 && s.sho >= 82) return 'Ponta Artilheiro';
+        if (s.pac >= 88) return 'Velocista Driblador';
+        return 'Criador de Flanco';
+      }
+      if (s.phy >= 85 && s.sho >= 85) return 'Finalizador de Área';
+      return 'Atacante Completo';
+    }
+
+    function computeTechnicalSimilarity(cardA, cardB) {
+      const w = POSITION_WEIGHTS[cardA.position] || POSITION_WEIGHTS.MC;
+      const keys = ['pac', 'sho', 'pas', 'dri', 'def', 'phy'];
+      let weightedDiffSum = 0;
+      let weightTotal = 0;
+
+      keys.forEach(k => {
+        const diff = Math.abs((cardA.stats[k] || 70) - (cardB.stats[k] || 70));
+        weightedDiffSum += diff * w[k];
+        weightTotal += w[k];
+      });
+
+      const meanWeightedDiff = weightedDiffSum / weightTotal;
+      const ovrPenalty = Math.abs(cardA.overall - cardB.overall) * 0.48;
+      const rawScore = 100 - (meanWeightedDiff * 1.62 + ovrPenalty);
+      return Math.max(54, Math.min(99, Math.round(rawScore)));
+    }
+
+    function findEquivalentPlayers(sourceCard, eraMode = 'MODERN', maxOverallGap = 7) {
+      const exactMatches = PLAYERS_DB.filter(p =>
+        p.era === eraMode &&
+        p.position === sourceCard.position &&
+        Math.abs(p.overall - sourceCard.overall) <= maxOverallGap
+      );
+
+      let pool = exactMatches;
+      let usedRelaxedGap = false;
+
+      if (pool.length < 3) {
+        usedRelaxedGap = true;
+        pool = PLAYERS_DB.filter(p =>
+          p.era === eraMode &&
+          p.position === sourceCard.position
+        );
+      }
+
+      if (pool.length === 0) {
+        pool = PLAYERS_DB.filter(p => p.era === eraMode);
+      }
+
+      const scored = pool.map(player => ({
+        ...player,
+        similarity: computeTechnicalSimilarity(sourceCard, player),
+        usedRelaxedGap
+      }));
+
+      scored.sort((a, b) => b.similarity - a.similarity);
+      return scored;
+    }
+
+    // =========================================================================
+    // RENDERIZAÇÃO DE CARTAS ULTIMATE TEAM PREMIUM
+    // =========================================================================
+    function getInitials(name) {
+      return (name || 'GS')
+        .replace(/[^a-zA-ZÀ-ÿ0-9\s]/g, '')
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map(part => part[0])
+        .join('')
+        .toUpperCase() || 'GS';
+    }
+
+    function createCardHTML(card, options = {}) {
+      const compactClass = options.compact ? 'compact' : '';
+      const isIcon = (card.edition || '').toLowerCase().includes('ícone') || (card.edition || '').toLowerCase().includes('icon');
+      const iconClass = isIcon ? 'icon-edition' : '';
+      const s = card.stats;
+      const isGK = card.position === 'GOL';
+      const labels = isGK
+        ? ['DIV', 'HAN', 'KIC', 'REF', 'SPD', 'POS']
+        : ['RIT', 'FIN', 'PAS', 'DRI', 'DEF', 'FIS'];
+
+      const avatarContent = card.avatarUrl
+        ? `<img src="${card.avatarUrl}" alt="${card.name}" crossorigin="anonymous" />`
+        : `<span class="ut-avatar-placeholder">${getInitials(card.name)}</span>`;
+
+      return `
+        <div class="ut-card ${compactClass} ${iconClass}">
+          <div class="ut-card-inner">
+            <div class="ut-card-top">
+              <div class="ut-rating-col">
+                <div class="ut-ovr">${card.overall}</div>
+                <div class="ut-pos">${card.position}</div>
+                <div class="ut-meta-tag">${(card.nation || 'BR').slice(0, 3)}</div>
+              </div>
+              <div class="ut-avatar-wrap">
+                ${avatarContent}
+              </div>
+            </div>
+            <div class="ut-name-plate">${card.name}</div>
+            <div class="ut-stats-grid">
+              <div class="ut-stat-row"><span>${s.pac}</span><span>${labels[0]}</span></div>
+              <div class="ut-stat-row"><span>${s.dri}</span><span>${labels[3]}</span></div>
+              <div class="ut-stat-row"><span>${s.sho}</span><span>${labels[1]}</span></div>
+              <div class="ut-stat-row"><span>${s.def}</span><span>${labels[4]}</span></div>
+              <div class="ut-stat-row"><span>${s.pas}</span><span>${labels[2]}</span></div>
+              <div class="ut-stat-row"><span>${s.phy}</span><span>${labels[5]}</span></div>
+            </div>
+            <div class="ut-card-footer">${card.edition} • ${card.club}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // SINCRONIZAÇÃO DO FORMULÁRIO, UPLOAD REAL & PRESETS
+    // =========================================================================
+    function renderQuickPresets() {
+      const container = document.getElementById('presetContainer');
+      container.innerHTML = QUICK_PRESETS.map((p, idx) => `
+        <button type="button" class="preset-chip" onclick="applyPreset(${idx})">${p.label}</button>
+      `).join('');
+    }
+
+    function applyPreset(idx) {
+      const p = QUICK_PRESETS[idx];
+      if (!p) return;
+      state.currentCard = {
+        name: p.name,
+        overall: p.overall,
+        position: p.position,
+        edition: p.edition,
+        club: p.club,
+        nation: p.nation,
+        avatarUrl: null,
+        stats: { ...p.stats }
+      };
+      populateFormFromState();
+      runFullAnalysis(true);
+      showToast(`Referência carregada: ${p.name}`);
+    }
+
+    function populateFormFromState() {
+      const c = state.currentCard;
+      document.getElementById('inpName').value = c.name;
+      document.getElementById('inpOvr').value = c.overall;
+      document.getElementById('inpPos').value = c.position;
+      document.getElementById('inpEdition').value = c.edition;
+      document.getElementById('inpClub').value = c.club;
+      document.getElementById('inpNation').value = c.nation;
+      document.getElementById('inpPac').value = c.stats.pac;
+      document.getElementById('inpSho').value = c.stats.sho;
+      document.getElementById('inpPas').value = c.stats.pas;
+      document.getElementById('inpDri').value = c.stats.dri;
+      document.getElementById('inpDef').value = c.stats.def;
+      document.getElementById('inpPhy').value = c.stats.phy;
+    }
+
+    function syncFormToCard() {
+      const clamp = (v, min, max) => Math.max(min, Math.min(max, parseInt(v, 10) || min));
+      state.currentCard.name = (document.getElementById('inpName').value || 'JOGADOR').toUpperCase();
+      state.currentCard.overall = clamp(document.getElementById('inpOvr').value, 40, 99);
+      state.currentCard.position = document.getElementById('inpPos').value;
+      state.currentCard.edition = document.getElementById('inpEdition').value || 'Personalizada';
+      state.currentCard.club = document.getElementById('inpClub').value || 'Clube';
+      state.currentCard.nation = document.getElementById('inpNation').value || 'Brasil';
+      state.currentCard.stats = {
+        pac: clamp(document.getElementById('inpPac').value, 1, 99),
+        sho: clamp(document.getElementById('inpSho').value, 1, 99),
+        pas: clamp(document.getElementById('inpPas').value, 1, 99),
+        dri: clamp(document.getElementById('inpDri').value, 1, 99),
+        def: clamp(document.getElementById('inpDef').value, 1, 99),
+        phy: clamp(document.getElementById('inpPhy').value, 1, 99)
+      };
+      runFullAnalysis(false);
+    }
+
+    function switchImportTab(tab) {
+      document.querySelectorAll('[data-import]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.import === tab);
+      });
+      document.getElementById('import-panel-upload').style.display = tab === 'upload' ? 'block' : 'none';
+      document.getElementById('import-panel-link').style.display = tab === 'link' ? 'block' : 'none';
+    }
+
+    function setupUploadDropzone() {
+      const dropzone = document.getElementById('cardDropzone');
+      const fileInput = document.getElementById('cardFileInput');
+
+      ['dragenter', 'dragover'].forEach(evt => {
+        dropzone.addEventListener(evt, e => {
+          e.preventDefault();
+          dropzone.classList.add('dragover');
+        });
+      });
+      ['dragleave', 'drop'].forEach(evt => {
+        dropzone.addEventListener(evt, e => {
+          e.preventDefault();
+          dropzone.classList.remove('dragover');
+        });
+      });
+
+      dropzone.addEventListener('drop', e => {
+        const file = e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) handleUploadedCardImage(file);
+      });
+
+      fileInput.addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (file) handleUploadedCardImage(file);
+        e.target.value = '';
+      });
+    }
+
+    function extractPlayerNameFromFilename(rawFilename) {
+      if (!rawFilename) return '';
+      let base = rawFilename.replace(/\.[^.]+$/, '');
+      if (/^\d+$/.test(base.trim())) return '';
+      base = base
+        .replace(/^(whatsapp\s*image|screenshot|screen\s*shot|captura\s*de\s*tela|img|image|photo|foto|carta|card|peladometro|fut)[\s_-]*/gi, '')
+        .replace(/\b20\d{2}[-_.]?\d{2}[-_.]?\d{2}\b/g, ' ')
+        .replace(/\b\d{2}[-_.]\d{2}[-_.]20\d{2}\b/g, ' ')
+        .replace(/\b(?:at\s*)?\d{1,2}[._-]\d{2}[._-]\d{2}(?:\s*[ap]m)?\b/gi, ' ')
+        .replace(/\(\d+\)|\[\d+\]/g, ' ')
+        .replace(/\b(ata|sa|pe|pd|pon|mei|mc|vol|zag|le|ld|gol)\b/gi, ' ')
+        .replace(/\b([6-9][0-9])\b/g, ' ')
+        .replace(/[_-]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      if (base.length >= 2 && /[a-zA-ZÀ-ÿ]/.test(base)) {
+        return base.toUpperCase().slice(0, 20);
+      }
+      return '';
+    }
+
+    function normalizeDetectedPosition(rawPos) {
+      if (!rawPos) return null;
+      const p = rawPos.toUpperCase().trim();
+      const map = {
+        ATA: 'ATA', ST: 'ATA', CF: 'SA', SA: 'SA',
+        PE: 'PE', LW: 'PE', LM: 'PE',
+        PD: 'PD', RW: 'PD', RM: 'PD', PON: 'PD',
+        MEI: 'MEI', CAM: 'MEI',
+        MC: 'MC', CM: 'MC',
+        VOL: 'VOL', CDM: 'VOL',
+        ZAG: 'ZAG', CB: 'ZAG',
+        LE: 'LE', LB: 'LE', LWB: 'LE',
+        LD: 'LD', RB: 'LD', RWB: 'LD',
+        GOL: 'GOL', GK: 'GOL'
+      };
+      return map[p] || null;
+    }
+
+    function parseCardOcrText(fullText, namePlateText) {
+      const result = { name: '', overall: null, position: null, stats: {} };
+      const blacklist = new Set([
+        'OURO', 'PRATA', 'BRONZE', 'ICON', 'ICONE', 'ÍCONE', 'PELADOMETRO', 'PELADÔMETRO',
+        'MEMBROS', 'GOLS', 'ASSIST', 'JOGOS', 'FALTAS', 'CARTA', 'PONTA', 'ALA', 'COM', 'CONTA',
+        'LATERAL', 'DIREITO', 'ESQUERDO', 'COMPARTILHAR', 'ENVIAR', 'IMAGEM', 'WHATSAPP',
+        'TWITTER', 'INSTAGRAM', 'TIKTOK', 'COPIAR', 'LINK', 'RITMO', 'FINALIZACAO', 'FINALIZAÇÃO',
+        'RIT', 'PAC', 'FIN', 'SHO', 'PAS', 'DRI', 'DEF', 'FIS', 'PHY',
+        'ATA', 'SA', 'PE', 'PD', 'PON', 'MEI', 'MC', 'VOL', 'ZAG', 'LE', 'LD', 'GOL'
+      ]);
+
+      const extractCleanCandidate = (textBlock) => {
+        if (!textBlock) return '';
+        const lines = textBlock
+          .split(/\r?\n/)
+          .map(l => l.replace(/[^A-ZÀ-Ÿa-zà-ÿ.\s'-]/g, ' ').replace(/\s+/g, ' ').trim())
+          .filter(Boolean);
+
+        for (const line of lines) {
+          const upper = line.toUpperCase();
+          const tokens = upper.split(/\s+/).filter(Boolean);
+          if (!tokens.length || tokens.length > 4) continue;
+          const meaningful = tokens.filter(t => t.replace(/\./g, '').length >= 2 && !blacklist.has(t.replace(/\./g, '')));
+          if (meaningful.length >= 1 && upper.length >= 3 && upper.length <= 22) {
+            return upper;
+          }
+        }
+        return '';
+      };
+
+      const plateName = extractCleanCandidate(namePlateText);
+      const fullName = extractCleanCandidate(fullText);
+      result.name = plateName || fullName || '';
+
+      const combined = `${namePlateText || ''}\n${fullText || ''}`.toUpperCase();
+
+      const ovrPosMatch = combined.match(/\b([6-9][0-9])\s+(ATA|SA|PE|PD|PON|MEI|MC|VOL|ZAG|LE|LD|GOL|ST|LW|RW|CAM|CM|CDM|CB|LB|RB|GK)\b/);
+      if (ovrPosMatch) {
+        result.overall = parseInt(ovrPosMatch[1], 10);
+        result.position = normalizeDetectedPosition(ovrPosMatch[2]);
+      } else {
+        const standaloneOvr = combined.match(/\b([6-9][0-9])\b/);
+        if (standaloneOvr) result.overall = parseInt(standaloneOvr[1], 10);
+        const standalonePos = combined.match(/\b(ATA|SA|PE|PD|PON|MEI|MC|VOL|ZAG|LE|LD|GOL|ST|LW|RW|CAM|CM|CDM|CB|LB|RB|GK)\b/);
+        if (standalonePos) result.position = normalizeDetectedPosition(standalonePos[1]);
+      }
+
+      const statPatterns = [
+        { key: 'pac', rx: /\b([4-9][0-9])\s*(?:RIT|PAC)\b/ },
+        { key: 'sho', rx: /\b([4-9][0-9])\s*(?:FIN|SHO)\b/ },
+        { key: 'pas', rx: /\b([4-9][0-9])\s*(?:PAS)\b/ },
+        { key: 'dri', rx: /\b([4-9][0-9])\s*(?:DRI)\b/ },
+        { key: 'def', rx: /\b([3-9][0-9])\s*(?:DEF)\b/ },
+        { key: 'phy', rx: /\b([4-9][0-9])\s*(?:FIS|PHY)\b/ }
+      ];
+      statPatterns.forEach(({ key, rx }) => {
+        const m = combined.match(rx);
+        if (m) result.stats[key] = parseInt(m[1], 10);
+      });
+
+      return result;
+    }
+
+    async function readCardWithVision(imgElement) {
+      try {
+        if (!(window.claude && window.claude.use)) return null;
+        const sample = await window.claude.use('sample');
+        const w = imgElement.naturalWidth || imgElement.width, h = imgElement.naturalHeight || imgElement.height;
+        if (!w || !h) return null;
+        const k = Math.min(1, 1280 / Math.max(w, h));
+        const c = document.createElement('canvas');
+        c.width = Math.round(w * k); c.height = Math.round(h * k);
+        c.getContext('2d').drawImage(imgElement, 0, 0, c.width, c.height);
+        const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
+        const d = await sample.json('Esta imagem é uma carta de jogador de futebol (EA Sports FC, FIFA ou similar). Leia SOMENTE o que está visível. Responda apenas JSON: {"name":string,"ovr":number,"pos":string,"pac":number,"sho":number,"pas":number,"dri":number,"def":number,"phy":number}. A posição é a sigla impressa na carta (ST, RW, LW, CAM, CM, CDM, CB, LB, RB, GK, ATA, PD, PE, MEI, MC, VOL, ZAG, LE, LD, GOL). Use null em qualquer campo ilegível. Nunca estime valores que não consiga ler.', { images: [blob], modelTier: 'default', cache: false });
+        const res = { name: d.name ? String(d.name).toUpperCase() : '', overall: null, position: normalizeDetectedPosition(d.pos), stats: {} };
+        if (d.ovr > 0 && d.ovr < 100) res.overall = Math.round(d.ovr);
+        ['pac','sho','pas','dri','def','phy'].forEach(s => { if (d[s] > 0 && d[s] < 100) res.stats[s] = Math.round(d[s]); });
+        return (res.name || res.overall || Object.keys(res.stats).length) ? res : null;
+      } catch (e) { return null; }
+    }
+
+    async function extractCardDataFromImage(imgElement) {
+      const vis = await readCardWithVision(imgElement);
+      if (vis) return vis;
+      if (typeof Tesseract === 'undefined') return null;
+      try {
+        const w = imgElement.naturalWidth || imgElement.width;
+        const h = imgElement.naturalHeight || imgElement.height;
+        if (!w || !h) return null;
+
+        const plateCanvas = document.createElement('canvas');
+        const cropX = Math.floor(w * 0.14);
+        const cropY = Math.floor(h * 0.18);
+        const cropW = Math.floor(w * 0.72);
+        const cropH = Math.floor(h * 0.42);
+        plateCanvas.width = cropW * 2;
+        plateCanvas.height = cropH * 2;
+        const pCtx = plateCanvas.getContext('2d');
+        pCtx.filter = 'grayscale(100%) contrast(165%)';
+        pCtx.drawImage(imgElement, cropX, cropY, cropW, cropH, 0, 0, plateCanvas.width, plateCanvas.height);
+
+        const [plateRes, fullRes] = await Promise.all([
+          Tesseract.recognize(plateCanvas, 'por+eng'),
+          Tesseract.recognize(imgElement, 'por+eng')
+        ]);
+
+        return parseCardOcrText(
+          fullRes && fullRes.data ? fullRes.data.text : '',
+          plateRes && plateRes.data ? plateRes.data.text : ''
+        );
+      } catch (err) {
+        return null;
+      }
+    }
+
+    function handleUploadedCardImage(file) {
+      if (!file.type.startsWith('image/')) {
+        showToast('Selecione um arquivo de imagem válido (PNG, JPG ou WEBP).');
+        return;
+      }
+
+      const rawBaseName = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+      const ovrMatch = rawBaseName.match(/\b([6-9][0-9])\b/);
+      const posMatch = rawBaseName.toUpperCase().match(/\b(ATA|SA|PE|PD|PON|MEI|MC|VOL|ZAG|LE|LD|GOL)\b/);
+      const extractedFilenameName = extractPlayerNameFromFilename(file.name);
+
+      if (extractedFilenameName) {
+        state.currentCard.name = extractedFilenameName;
+      }
+      if (ovrMatch) state.currentCard.overall = parseInt(ovrMatch[1], 10);
+      if (posMatch) {
+        const normPos = normalizeDetectedPosition(posMatch[1]);
+        if (normPos) state.currentCard.position = normPos;
+      }
+
+      showToast('Lendo nome e atributos da carta...');
+
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        const img = new Image();
+        img.onload = async function() {
+          const cropCanvas = document.createElement('canvas');
+          cropCanvas.width = 260;
+          cropCanvas.height = 260;
+          const ctx = cropCanvas.getContext('2d');
+          const size = Math.min(img.width, img.height * 0.75);
+          const sx = (img.width - size) * 0.56;
+          const sy = img.height * 0.12;
+          ctx.drawImage(img, Math.max(0, sx), Math.max(0, sy), size, size, 0, 0, 260, 260);
+          state.currentCard.avatarUrl = cropCanvas.toDataURL('image/png');
+
+          const ocrData = await extractCardDataFromImage(img);
+          if (ocrData) {
+            if (ocrData.name) {
+              state.currentCard.name = ocrData.name;
+            }
+            if (ocrData.overall) {
+              state.currentCard.overall = ocrData.overall;
+            }
+            if (ocrData.position) {
+              state.currentCard.position = ocrData.position;
+            }
+            if (ocrData.stats) {
+              Object.keys(ocrData.stats).forEach(k => {
+                if (typeof ocrData.stats[k] === 'number') {
+                  state.currentCard.stats[k] = ocrData.stats[k];
+                }
+              });
+            }
+          }
+
+          populateFormFromState();
+          runFullAnalysis(false);
+          triggerCinematicScan();
+          if (!ocrData) showToast('Não foi possível ler os atributos da imagem. Confira e corrija os campos manualmente.');
+        };
+        img.src = evt.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function processCardLink() {
+      const urlVal = (document.getElementById('cardUrlInput').value || '').trim();
+      const fb = document.getElementById('linkFeedback');
+      fb.style.display = 'block';
+
+      if (!urlVal) {
+        fb.textContent = 'Insira o endereço completo da carta antes de validar.';
+        return;
+      }
+
+      try {
+        const parsed = new URL(urlVal);
+        const slug = parsed.pathname.split('/').filter(Boolean).pop() || '';
+        const matchedPlayer = PLAYERS_DB.find(p =>
+          slug.toLowerCase().includes(p.name.toLowerCase().replace(/[^a-z]/g, ''))
+        );
+
+        if (matchedPlayer) {
+          state.currentCard = {
+            name: matchedPlayer.name,
+            overall: matchedPlayer.overall,
+            position: matchedPlayer.position,
+            edition: matchedPlayer.edition,
+            club: matchedPlayer.club,
+            nation: matchedPlayer.nation,
+            avatarUrl: null,
+            stats: { ...matchedPlayer.stats }
+          };
+          populateFormFromState();
+          fb.textContent = `Carta identificada com sucesso: ${matchedPlayer.name} (${matchedPlayer.overall} ${matchedPlayer.position}).`;
+          triggerCinematicScan();
+        } else {
+          fb.textContent = 'Domínio validado. Confira ou ajuste os atributos nos campos abaixo para iniciar o escaneamento.';
+        }
+      } catch (err) {
+        fb.textContent = 'Endereço inválido. Verifique o formato da URL (ex.: https://www.futbin.com/...).';
+      }
+    }
+
+    // =========================================================================
+    // ANIMAÇÃO DE ESCANEAMENTO CINEMATOGRÁFICO
+    // =========================================================================
+    function triggerCinematicScan() {
+      const currentInputName = (document.getElementById('inpName').value || '').trim();
+      if (currentInputName) {
+        state.currentCard.name = currentInputName.toUpperCase();
+      }
+      populateFormFromState();
+      runFullAnalysis(false);
+
+      const overlay = document.getElementById('scanOverlay');
+      const cardBox = document.getElementById('scanCardContainer');
+      const statusTxt = document.getElementById('scanStatusText');
+      const progressFill = document.getElementById('scanProgressFill');
+
+      cardBox.innerHTML = createCardHTML(state.currentCard);
+      overlay.classList.add('active');
+      progressFill.style.width = '8%';
+      statusTxt.textContent = `Extraindo assinatura estatística de ${state.currentCard.name}...`;
+
+      const steps = [
+        { pct: 34, text: 'Calibrando pesos táticos da posição...' },
+        { pct: 68, text: 'Cruzando vetores na base EA FC 25 / FC 26...' },
+        { pct: 100, text: 'Comparação técnica concluída!' }
+      ];
+      let stepIdx = 0;
+
+      state.scanTimer = setInterval(() => {
+        if (stepIdx < steps.length) {
+          progressFill.style.width = steps[stepIdx].pct + '%';
+          statusTxt.textContent = steps[stepIdx].text;
+          stepIdx++;
+        } else {
+          finishScanImmediately();
+        }
+      }, 480);
+    }
+
+    function finishScanImmediately() {
+      if (state.scanTimer) {
+        clearInterval(state.scanTimer);
+        state.scanTimer = null;
+      }
+      document.getElementById('scanOverlay').classList.remove('active');
+      runFullAnalysis(true);
+      document.getElementById('resultsDashboard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // =========================================================================
+    // EXECUÇÃO COMPLETA DA ANÁLISE & ATUALIZAÇÃO DA INTERFACE
+    // =========================================================================
+    function runFullAnalysis(recordHistory = false) {
+      const c = state.currentCard;
+      if (c && c.name) {
+        document.getElementById('inpName').value = c.name;
+      }
+      document.getElementById('analyzedCardStage').innerHTML = createCardHTML(c);
+      document.getElementById('dnaArchetypeBadge').textContent = getArchetypeLabel(c);
+      document.getElementById('lblPosWeight').textContent = c.position;
+
+      state.rankedMatches = findEquivalentPlayers(c, 'MODERN', 7);
+      if (state.selectedMatchIndex >= Math.min(state.topCount, state.rankedMatches.length)) {
+        state.selectedMatchIndex = 0;
+      }
+
+      const usedRelaxed = state.rankedMatches[0] && state.rankedMatches[0].usedRelaxedGap;
+      document.getElementById('matchupRuleSubtitle').textContent = usedRelaxed
+        ? `Exibindo equivalentes da mesma posição (${c.position}) nas edições EA FC 25 e FC 26`
+        : `Filtrado por mesma posição exata (${c.position}) e diferença máxima de ±7 pontos de Overall nas edições EA FC 25 e FC 26`;
+
+      renderMatchupArena();
+
+      if (recordHistory) {
+        const entry = {
+          id: 'ana-' + Date.now(),
+          timestamp: new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }),
+          card: JSON.parse(JSON.stringify(c)),
+          topMatch: state.rankedMatches[0] ? `${state.rankedMatches[0].name} (${state.rankedMatches[0].similarity}%)` : '-'
+        };
+        state.history.unshift(entry);
+        persistStorage();
+        renderHistoryAndFavorites();
+      }
+    }
+
+    function setTopCount(n) {
+      const preservedName = state.currentCard.name;
+      state.topCount = n;
+      document.querySelectorAll('[data-topn]').forEach(btn => {
+        btn.classList.toggle('active', parseInt(btn.dataset.topn, 10) === n);
+      });
+      if (state.selectedMatchIndex >= n) state.selectedMatchIndex = 0;
+      state.currentCard.name = preservedName;
+      document.getElementById('inpName').value = preservedName;
+      renderMatchupArena();
+    }
+
+    function selectMatchPlayer(idx) {
+      state.selectedMatchIndex = idx;
+      renderMatchupArena();
+    }
+
+    function renderMatchupArena() {
+      const orig = state.currentCard;
+      if (orig && orig.name) {
+        document.getElementById('inpName').value = orig.name;
+      }
+      document.getElementById('matchupOriginalSlot').innerHTML = createCardHTML(orig, { compact: true });
+
+      const visibleMatches = state.rankedMatches.slice(0, state.topCount);
+      const carousel = document.getElementById('matchesCarousel');
+
+      carousel.innerHTML = visibleMatches.map((m, idx) => {
+        const isSel = idx === state.selectedMatchIndex;
+        const highClass = m.similarity >= 88 ? 'high' : '';
+        return `
+          <div class="match-card-wrapper ${isSel ? 'selected' : ''}" onclick="selectMatchPlayer(${idx})">
+            <span class="sim-pill ${highClass}">#${idx + 1} • ${m.similarity}% Similar</span>
+            ${createCardHTML(m, { compact: true })}
+          </div>
+        `;
+      }).join('');
+
+      const activeMatch = visibleMatches[state.selectedMatchIndex] || visibleMatches[0];
+      if (!activeMatch) return;
+
+      document.getElementById('legendOrigName').textContent = orig.name;
+      document.getElementById('legendCompName').textContent = `${activeMatch.name} (${activeMatch.edition})`;
+      document.getElementById('h2hTitle').textContent = `${orig.name} vs ${activeMatch.name}`;
+      document.getElementById('h2hSimBadge').textContent = `${activeMatch.similarity}% Similar`;
+
+      renderRadarChart('dnaRadarCanvas', orig, activeMatch);
+      renderStatComparisonBars(orig, activeMatch);
+      renderScoutingReport(orig, activeMatch);
+    }
+
+    // =========================================================================
+    // GRÁFICO RADAR PLAYER DNA & BARRAS COMPARATIVAS
+    // =========================================================================
+    function renderRadarChart(canvasId, cardA, cardB) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      const cx = w / 2;
+      const cy = h / 2 + 4;
+      const radius = Math.min(w, h) * 0.34;
+
+      ctx.clearRect(0, 0, w, h);
+
+      const isGK = cardA.position === 'GOL';
+      const axes = isGK
+        ? [
+            { key: 'pac', label: 'DIV' },
+            { key: 'sho', label: 'HAN' },
+            { key: 'pas', label: 'KIC' },
+            { key: 'dri', label: 'REF' },
+            { key: 'phy', label: 'POS' },
+            { key: 'def', label: 'SPD' }
+          ]
+        : [
+            { key: 'pac', label: 'RIT' },
+            { key: 'sho', label: 'FIN' },
+            { key: 'pas', label: 'PAS' },
+            { key: 'dri', label: 'DRI' },
+            { key: 'def', label: 'DEF' },
+            { key: 'phy', label: 'FIS' }
+          ];
+
+      for (let ring = 1; ring <= 4; ring++) {
+        const r = (radius * ring) / 4;
+        ctx.beginPath();
+        axes.forEach((_, i) => {
+          const angle = -Math.PI / 2 + (i * 2 * Math.PI) / 6;
+          const x = cx + r * Math.cos(angle);
+          const y = cy + r * Math.sin(angle);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.closePath();
+        ctx.strokeStyle = ring === 4 ? 'rgba(212, 175, 55, 0.28)' : 'rgba(255, 255, 255, 0.08)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      ctx.font = '700 11px "Barlow", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      axes.forEach((axis, i) => {
+        const angle = -Math.PI / 2 + (i * 2 * Math.PI) / 6;
+        const xEnd = cx + radius * Math.cos(angle);
+        const yEnd = cy + radius * Math.sin(angle);
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(xEnd, yEnd);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.stroke();
+
+        const lx = cx + (radius + 22) * Math.cos(angle);
+        const ly = cy + (radius + 22) * Math.sin(angle);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillText(axis.label, lx, ly);
+      });
+
+      function drawPolygon(statsObj, fillStyle, strokeStyle) {
+        ctx.beginPath();
+        axes.forEach((axis, i) => {
+          const val = Math.max(10, Math.min(99, statsObj[axis.key] || 50)) / 99;
+          const angle = -Math.PI / 2 + (i * 2 * Math.PI) / 6;
+          const x = cx + radius * val * Math.cos(angle);
+          const y = cy + radius * val * Math.sin(angle);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.closePath();
+        ctx.fillStyle = fillStyle;
+        ctx.fill();
+        ctx.strokeStyle = strokeStyle;
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+      }
+
+      if (cardB) {
+        drawPolygon(cardB.stats, 'rgba(203, 213, 225, 0.16)', '#cbd5e1');
+      }
+      drawPolygon(cardA.stats, 'rgba(246, 211, 101, 0.28)', '#f6d365');
+    }
+
+    function renderStatComparisonBars(cardA, cardB) {
+      const isGK = cardA.position === 'GOL';
+      const rows = isGK
+        ? [
+            { key: 'pac', label: 'Elasticidade (DIV)' },
+            { key: 'sho', label: 'Manejo (HAN)' },
+            { key: 'pas', label: 'Reposição (KIC)' },
+            { key: 'dri', label: 'Reflexos (REF)' },
+            { key: 'def', label: 'Velocidade (SPD)' },
+            { key: 'phy', label: 'Posicionamento (POS)' }
+          ]
+        : [
+            { key: 'pac', label: 'Ritmo (RIT)' },
+            { key: 'sho', label: 'Finalização (FIN)' },
+            { key: 'pas', label: 'Passe (PAS)' },
+            { key: 'dri', label: 'Drible (DRI)' },
+            { key: 'def', label: 'Defesa (DEF)' },
+            { key: 'phy', label: 'Físico (FIS)' }
+          ];
+
+      document.getElementById('statCompareList').innerHTML = rows.map(r => {
+        const vA = cardA.stats[r.key];
+        const vB = cardB.stats[r.key];
+        const diff = vA - vB;
+        const diffStr = diff === 0 ? '0' : (diff > 0 ? `+${diff}` : `${diff}`);
+        return `
+          <div class="stat-bar-item">
+            <div class="stat-bar-header">
+              <span style="color:var(--gold-luminous);">${vA}</span>
+              <span style="font-family:var(--font-display); font-size:0.74rem; color:var(--text-secondary);">
+                ${r.label} <strong style="color:${diff >= 0 ? 'var(--gold-champagne)' : '#94a3b8'};">(${diffStr})</strong>
+              </span>
+              <span style="color:var(--silver-platinum);">${vB}</span>
+            </div>
+            <div class="dual-track">
+              <div class="track-left"><div class="fill-gold" style="width:${vA}%;"></div></div>
+              <div class="track-right"><div class="fill-platinum" style="width:${vB}%;"></div></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderScoutingReport(cardA, cardB) {
+      const keys = [
+        { k: 'pac', n: 'velocidade de transição' },
+        { k: 'sho', n: 'capacidade de finalização' },
+        { k: 'pas', n: 'construção de passe' },
+        { k: 'dri', n: 'controle e drible curto' },
+        { k: 'def', n: 'recomposição defensiva' },
+        { k: 'phy', n: 'imposição física' }
+      ];
+      let closest = keys[0];
+      let minDiff = 999;
+      keys.forEach(item => {
+        const d = Math.abs(cardA.stats[item.k] - cardB.stats[item.k]);
+        if (d < minDiff) {
+          minDiff = d;
+          closest = item;
+        }
+      });
+
+      document.getElementById('scoutingExplanation').innerHTML = `
+        <strong style="color:var(--gold-luminous); font-family:var(--font-display); letter-spacing:0.04em; text-transform:uppercase;">Parecer Técnico GOLDEN SCOUT:</strong><br/>
+        <strong>${cardA.name}</strong> (${cardA.overall} ${cardA.position}) apresenta <strong>${cardB.similarity}%</strong> de compatibilidade vetorial com
+        <strong>${cardB.name}</strong> (${cardB.overall} ${cardB.position} • ${cardB.edition}). A maior convergência técnica ocorre em
+        <strong>${closest.n}</strong> (diferença de apenas ${minDiff} ${minDiff === 1 ? 'ponto' : 'pontos'}), reproduzindo o perfil tático de
+        <em>${getArchetypeLabel(cardA)}</em>.
+      `;
+    }
+
+    // =========================================================================
+    // COMPARAR GERAÇÕES (SINCRONIZADO COM A CARTA AVALIADA & TOP 10)
+    // =========================================================================
+    function populateGenerationSelectors() {
+      const sel = document.getElementById('genSourceSelect');
+      const currentOption = `<option value="CURRENT">Carta Analisada: ${state.currentCard.name} (${state.currentCard.overall} ${state.currentCard.position})</option>`;
+      const dbOptions = PLAYERS_DB.map(p =>
+        `<option value="${p.id}">${p.name} — ${p.overall} ${p.position} (${p.edition})</option>`
+      ).join('');
+      sel.innerHTML = currentOption + dbOptions;
+    }
+
+    function getGenerationSectorPositions(pos) {
+      const sectors = {
+        ATA: ['ATA', 'SA', 'PE', 'PD'],
+        SA:  ['SA', 'ATA', 'MEI', 'PE', 'PD'],
+        PE:  ['PE', 'PD', 'SA', 'ATA', 'MEI'],
+        PD:  ['PD', 'PE', 'SA', 'ATA', 'MEI'],
+        MEI: ['MEI', 'MC', 'SA', 'PE', 'PD'],
+        MC:  ['MC', 'MEI', 'VOL'],
+        VOL: ['VOL', 'MC', 'ZAG'],
+        ZAG: ['ZAG', 'VOL', 'LD', 'LE'],
+        LD:  ['LD', 'LE', 'ZAG', 'PD'],
+        LE:  ['LE', 'LD', 'ZAG', 'PE'],
+        GOL: ['GOL']
+      };
+      return sectors[pos] || [pos];
+    }
+
+    function renderGenerationComparison() {
+      const sourceVal = document.getElementById('genSourceSelect').value;
+      const eraFilter = document.getElementById('genTargetEraSelect').value;
+      const posFilterEl = document.getElementById('genPosFilterSelect');
+      const posFilterMode = posFilterEl ? posFilterEl.value : 'SAME';
+
+      const sourceCard = sourceVal === 'CURRENT'
+        ? state.currentCard
+        : (PLAYERS_DB.find(p => p.id === sourceVal) || state.currentCard);
+
+      const bannerAvatar = document.getElementById('genBannerAvatar');
+      if (bannerAvatar) {
+        bannerAvatar.innerHTML = sourceCard.avatarUrl
+          ? `<img src="${sourceCard.avatarUrl}" alt="${sourceCard.name}" style="width:100%; height:100%; object-fit:cover;" />`
+          : getInitials(sourceCard.name);
+      }
+      const bannerTitle = document.getElementById('genBannerTitle');
+      if (bannerTitle) {
+        bannerTitle.textContent = `${sourceCard.name} • ${sourceCard.overall} ${sourceCard.position} (${sourceCard.edition})`;
+      }
+      const bannerStats = document.getElementById('genBannerStats');
+      if (bannerStats) {
+        const st = sourceCard.stats;
+        bannerStats.innerHTML = `
+          <span class="badge-gold">RIT ${st.pac}</span>
+          <span class="badge-gold">FIN ${st.sho}</span>
+          <span class="badge-gold">PAS ${st.pas}</span>
+          <span class="badge-gold">DRI ${st.dri}</span>
+          <span class="badge-gold">DEF ${st.def}</span>
+          <span class="badge-gold">FIS ${st.phy}</span>
+        `;
+      }
+
+      let targetEra = 'CLASSIC';
+      let editionMatcher = () => true;
+      if (eraFilter === 'FIFA 07') {
+        editionMatcher = p => p.edition.includes('07') || p.edition.includes('Ícone');
+      } else if (eraFilter === 'FIFA 17') {
+        editionMatcher = p => p.edition.includes('17');
+      } else if (eraFilter === 'FIFA 21-23') {
+        editionMatcher = p => p.edition.includes('21') || p.edition.includes('22') || p.edition.includes('23');
+      }
+
+      const targetPos = posFilterMode === 'SAME' ? sourceCard.position : posFilterMode;
+      const badgeEl = document.getElementById('genActivePosBadge');
+      const subEl = document.getElementById('genSubtitleText');
+
+      let candidates = PLAYERS_DB.filter(p => p.era === targetEra && p.id !== sourceCard.id && editionMatcher(p));
+      let usedSectorFallback = false;
+
+      if (targetPos !== 'ALL') {
+        const exactPosPool = candidates.filter(p => p.position === targetPos);
+        if (exactPosPool.length >= 10) {
+          candidates = exactPosPool;
+        } else {
+          usedSectorFallback = true;
+          const sectorList = getGenerationSectorPositions(targetPos);
+          const sectorPool = candidates.filter(p => sectorList.includes(p.position));
+          if (sectorPool.length > 0) {
+            candidates = sectorPool;
+          }
+        }
+      }
+
+      if (badgeEl) {
+        badgeEl.textContent = targetPos === 'ALL'
+          ? 'TOP 10 • TODAS AS POSIÇÕES'
+          : (usedSectorFallback ? `TOP 10 • SETOR ${targetPos}` : `TOP 10 • POSIÇÃO ${targetPos}`);
+      }
+      if (subEl) {
+        subEl.textContent = targetPos === 'ALL'
+          ? `Exibindo os 10 jogadores mais semelhantes a ${sourceCard.name} nas gerações antigas (todas as posições).`
+          : (usedSectorFallback
+              ? `Exibindo os 10 jogadores mais semelhantes a ${sourceCard.name} priorizando a posição ${targetPos} e funções do mesmo setor.`
+              : `Exibindo os 10 jogadores mais semelhantes a ${sourceCard.name} na mesma posição (${targetPos}) em gerações antigas.`);
+      }
+
+      const scored = candidates.map(p => {
+        const isExactPos = targetPos === 'ALL' || p.position === targetPos;
+        const baseSim = computeTechnicalSimilarity(sourceCard, p);
+        const adjustedSim = isExactPos ? baseSim : Math.max(52, baseSim - 4);
+        return {
+          ...p,
+          similarity: adjustedSim,
+          isExactPos
+        };
+      }).sort((a, b) => {
+        if (a.isExactPos !== b.isExactPos) return a.isExactPos ? -1 : 1;
+        return b.similarity - a.similarity;
+      }).slice(0, 10);
+
+      const grid = document.getElementById('generationResultsGrid');
+      if (scored.length === 0) {
+        grid.innerHTML = `<div style="color:var(--text-secondary); grid-column:1/-1;">Nenhum jogador encontrado para esse filtro histórico.</div>`;
+        return;
+      }
+
+      grid.innerHTML = scored.map((item, idx) => `
+        <div class="db-player-tile" style="align-items:center;">
+          <div style="display:flex; justify-content:space-between; width:100%; align-items:center; gap:0.4rem;">
+            <span class="badge-gold">#${idx + 1} • ${item.edition}</span>
+            <span class="sim-pill ${item.similarity >= 86 ? 'high' : ''}">${item.similarity}% Similar</span>
+          </div>
+          ${createCardHTML(item, { compact: true })}
+          <button class="btn-outline" style="width:100%; font-size:0.72rem;" onclick="loadDbPlayerAsAnalyzed('${item.id}')">
+            Analisar no Scanner
+          </button>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // BANCO DE DADOS COMPLETO & NAVEGAÇÃO
+    // =========================================================================
+    function renderDatabaseGrid() {
+      const q = (document.getElementById('dbSearchInput').value || '').toLowerCase().trim();
+      const pos = document.getElementById('dbPosFilter').value;
+
+      const filtered = PLAYERS_DB.filter(p => {
+        const matchesPos = pos === 'ALL' || p.position === pos;
+        const matchesQuery = !q ||
+          p.name.toLowerCase().includes(q) ||
+          p.club.toLowerCase().includes(q) ||
+          p.edition.toLowerCase().includes(q) ||
+          p.nation.toLowerCase().includes(q);
+        return matchesPos && matchesQuery;
+      });
+
+      document.getElementById('databaseGrid').innerHTML = filtered.map(p => `
+        <div class="db-player-tile" style="align-items:center;">
+          <div style="display:flex; justify-content:space-between; width:100%; align-items:center;">
+            <span class="badge-gold">${p.edition}</span>
+            <span style="font-family:var(--font-mono); font-size:0.75rem; color:var(--text-secondary);">${p.position}</span>
+          </div>
+          ${createCardHTML(p, { compact: true })}
+          <button class="btn-outline" style="width:100%; font-size:0.72rem;" onclick="loadDbPlayerAsAnalyzed('${p.id}')">
+            Usar como Carta Base
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function loadDbPlayerAsAnalyzed(id) {
+      const p = PLAYERS_DB.find(item => item.id === id);
+      if (!p) return;
+      state.currentCard = {
+        name: p.name,
+        overall: p.overall,
+        position: p.position,
+        edition: p.edition,
+        club: p.club,
+        nation: p.nation,
+        avatarUrl: null,
+        stats: { ...p.stats }
+      };
+      populateFormFromState();
+      switchView('scanner');
+      triggerCinematicScan();
+    }
+
+    function switchView(viewName) {
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.view === viewName));
+      const target = document.getElementById(`view-${viewName}`);
+      if (target) target.classList.add('active');
+
+      if (viewName === 'generations') {
+        populateGenerationSelectors();
+        renderGenerationComparison();
+      } else if (viewName === 'database') {
+        renderDatabaseGrid();
+      } else if (viewName === 'history') {
+        renderHistoryAndFavorites();
+      }
+    }
+
+    // =========================================================================
+    // FAVORITOS & HISTÓRICO LOCAL
+    // =========================================================================
+    function saveCurrentToFavorites() {
+      const topMatch = state.rankedMatches[state.selectedMatchIndex] || state.rankedMatches[0];
+      const fav = {
+        id: 'fav-' + Date.now(),
+        timestamp: new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }),
+        card: JSON.parse(JSON.stringify(state.currentCard)),
+        topMatch: topMatch ? `${topMatch.name} (${topMatch.similarity}%)` : '-'
+      };
+      state.favorites.unshift(fav);
+      persistStorage();
+      renderHistoryAndFavorites();
+      showToast('Comparação salva nos Favoritos!');
+    }
+
+    function clearHistory() {
+      state.history = [];
+      persistStorage();
+      renderHistoryAndFavorites();
+      showToast('Histórico limpo.');
+    }
+
+    function restoreSavedEntry(type, idx) {
+      const list = type === 'fav' ? state.favorites : state.history;
+      const item = list[idx];
+      if (!item) return;
+      state.currentCard = JSON.parse(JSON.stringify(item.card));
+      populateFormFromState();
+      switchView('scanner');
+      runFullAnalysis(false);
+      showToast(`Análise restaurada: ${item.card.name}`);
+    }
+
+    function renderHistoryAndFavorites() {
+      const favBox = document.getElementById('favoritesListContainer');
+      const histBox = document.getElementById('historyListContainer');
+
+      favBox.innerHTML = state.favorites.length
+        ? state.favorites.map((item, idx) => `
+          <div class="saved-item-row">
+            <div>
+              <div style="font-family:var(--font-display); font-weight:800; font-size:0.88rem; color:var(--gold-champagne);">
+                ${item.card.name} (${item.card.overall} ${item.card.position})
+              </div>
+              <div style="font-size:0.76rem; color:var(--text-secondary);">
+                Match: <strong style="color:var(--gold-luminous);">${item.topMatch}</strong> • ${item.timestamp}
+              </div>
+            </div>
+            <button class="btn-outline" style="padding:0.42rem 0.75rem; font-size:0.72rem;" onclick="restoreSavedEntry('fav', ${idx})">Abrir</button>
+          </div>
+        `).join('')
+        : `<div style="color:var(--text-secondary); font-size:0.82rem;">Nenhuma comparação favoritada ainda.</div>`;
+
+      histBox.innerHTML = state.history.length
+        ? state.history.map((item, idx) => `
+          <div class="saved-item-row">
+            <div>
+              <div style="font-family:var(--font-display); font-weight:800; font-size:0.88rem; color:var(--text-primary);">
+                ${item.card.name} (${item.card.overall} ${item.card.position})
+              </div>
+              <div style="font-size:0.76rem; color:var(--text-secondary);">
+                Top Match: ${item.topMatch} • ${item.timestamp}
+              </div>
+            </div>
+            <button class="btn-outline" style="padding:0.42rem 0.75rem; font-size:0.72rem;" onclick="restoreSavedEntry('hist', ${idx})">Reabrir</button>
+          </div>
+        `).join('')
+        : `<div style="color:var(--text-secondary); font-size:0.82rem;">Nenhuma análise registrada nesta sessão.</div>`;
+    }
+
+    // =========================================================================
+    // ESTÚDIO GOLDEN SHARE — GERAÇÃO DE ARTE OFICIAL EM CANVAS & LINK PÚBLICO
+    // =========================================================================
+    function getShareMatchesList() {
+      const shareEraEl = document.getElementById('shareEraSelect');
+      const eraMode = shareEraEl ? shareEraEl.value : 'MODERN';
+      const orig = state.currentCard;
+
+      if (eraMode === 'MODERN') {
+        return state.rankedMatches && state.rankedMatches.length
+          ? state.rankedMatches
+          : findEquivalentPlayers(orig, 'MODERN', 7);
+      }
+
+      let pool = PLAYERS_DB.filter(p => p.era === 'CLASSIC' && p.position === orig.position);
+      if (pool.length < 10) {
+        const sectorPositions = getGenerationSectorPositions(orig.position);
+        const sectorPool = PLAYERS_DB.filter(p => p.era === 'CLASSIC' && sectorPositions.includes(p.position));
+        if (sectorPool.length > 0) {
+          pool = sectorPool;
+        }
+      }
+      if (pool.length === 0) {
+        pool = PLAYERS_DB.filter(p => p.era === 'CLASSIC');
+      }
+
+      return pool
+        .map(player => {
+          const isExactPos = player.position === orig.position;
+          const baseSim = computeTechnicalSimilarity(orig, player);
+          return {
+            ...player,
+            similarity: isExactPos ? baseSim : Math.max(52, baseSim - 4),
+            isExactPos
+          };
+        })
+        .sort((a, b) => {
+          if (a.isExactPos !== b.isExactPos) return a.isExactPos ? -1 : 1;
+          return b.similarity - a.similarity;
+        });
+    }
+
+    function syncManualMatchPicker(candidates) {
+      const box = document.getElementById('manualMatchChecklist');
+      if (!box) return;
+      const topN = parseInt(document.getElementById('shareTopSelect').value, 10) || 3;
+      const list = candidates.slice(0, 10);
+
+      if (!state.manualSelectedIds.length) {
+        state.manualSelectedIds = list.slice(0, topN).map(p => p.id);
+      }
+
+      box.innerHTML = list.map(p => {
+        const checked = state.manualSelectedIds.includes(p.id) ? 'checked' : '';
+        return `
+          <label style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem; cursor:pointer; padding:0.15rem 0;">
+            <span style="display:flex; align-items:center; gap:0.45rem;">
+              <input type="checkbox" value="${p.id}" ${checked} onchange="toggleManualMatchId('${p.id}')" />
+              <strong style="color:var(--text-primary);">${p.name}</strong> (${p.overall} ${p.position})
+            </span>
+            <span style="font-family:var(--font-mono); color:var(--gold-luminous);">${p.similarity}%</span>
+          </label>
+        `;
+      }).join('');
+    }
+
+    function toggleManualMatchId(id) {
+      const idx = state.manualSelectedIds.indexOf(id);
+      if (idx >= 0) {
+        state.manualSelectedIds.splice(idx, 1);
+      } else {
+        state.manualSelectedIds.push(id);
+      }
+      document.getElementById('chkManualMatchSelection').checked = true;
+      renderSharePoster();
+    }
+
+    function openShareStudio() {
+      const topSelect = document.getElementById('shareTopSelect');
+      if (topSelect) {
+        topSelect.value = String(state.topCount);
+      }
+      state.manualSelectedIds = [];
+      ensureShareLinkRecord();
+      document.getElementById('shareModalBackdrop').classList.add('active');
+      renderSharePoster();
+    }
+
+    function closeShareStudio() {
+      document.getElementById('shareModalBackdrop').classList.remove('active');
+    }
+
+    function openFullscreenPoster() {
+      const posterImg = document.getElementById('sharePosterImage');
+      const fullImg = document.getElementById('fullscreenPosterImg');
+      if (posterImg && posterImg.src && fullImg) {
+        fullImg.src = posterImg.src;
+        document.getElementById('fullscreenPosterOverlay').classList.add('active');
+      }
+    }
+
+    function closeFullscreenPoster() {
+      document.getElementById('fullscreenPosterOverlay').classList.remove('active');
+    }
+
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      const rad = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rad, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rad);
+      ctx.arcTo(x + w, y + h, x, y + h, rad);
+      ctx.arcTo(x, y + h, x, y, rad);
+      ctx.arcTo(x, y, x + w, y, rad);
+      ctx.closePath();
+    }
+
+    function drawPosterCard(ctx, card, x, y, w, h, isGoldHighlight, hideAvatar, avatarImgObj, badgeTopText) {
+      ctx.save();
+      ctx.shadowColor = isGoldHighlight ? 'rgba(246, 211, 101, 0.34)' : 'rgba(0, 0, 0, 0.65)';
+      ctx.shadowBlur = Math.max(10, Math.round(w * 0.08));
+      ctx.shadowOffsetY = Math.max(4, Math.round(h * 0.02));
+
+      const outerGrad = ctx.createLinearGradient(x, y, x + w, y + h);
+      if (isGoldHighlight) {
+        outerGrad.addColorStop(0, '#fff6d6');
+        outerGrad.addColorStop(0.32, '#e4be58');
+        outerGrad.addColorStop(0.75, '#a87d1e');
+        outerGrad.addColorStop(1, '#593f0a');
+      } else {
+        outerGrad.addColorStop(0, '#f8fafc');
+        outerGrad.addColorStop(0.35, '#cbd5e1');
+        outerGrad.addColorStop(0.75, '#64748b');
+        outerGrad.addColorStop(1, '#334155');
+      }
+      drawRoundedRect(ctx, x, y, w, h, Math.max(12, w * 0.1));
+      ctx.fillStyle = outerGrad;
+      ctx.fill();
+      ctx.restore();
+
+      const pad = Math.max(2, w * 0.015);
+      const ix = x + pad;
+      const iy = y + pad;
+      const iw = w - pad * 2;
+      const ih = h - pad * 2;
+      const innerGrad = ctx.createLinearGradient(ix, iy, ix, iy + ih);
+      if (isGoldHighlight) {
+        innerGrad.addColorStop(0, '#f6da84');
+        innerGrad.addColorStop(0.52, '#cfa732');
+        innerGrad.addColorStop(1, '#856214');
+      } else {
+        innerGrad.addColorStop(0, '#f1f5f9');
+        innerGrad.addColorStop(0.52, '#cbd5e1');
+        innerGrad.addColorStop(1, '#94a3b8');
+      }
+      drawRoundedRect(ctx, ix, iy, iw, ih, Math.max(10, w * 0.09));
+      ctx.fillStyle = innerGrad;
+      ctx.fill();
+
+      drawRoundedRect(ctx, ix + w * 0.022, iy + w * 0.022, iw - w * 0.044, ih - w * 0.044, Math.max(8, w * 0.075));
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.fillStyle = '#161004';
+      const ovrSize = Math.max(16, Math.round(w * 0.185));
+      const posSize = Math.max(9, Math.round(w * 0.074));
+      ctx.font = `900 ${ovrSize}px "Barlow", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      const leftColX = ix + iw * 0.22;
+      ctx.fillText(String(card.overall), leftColX, iy + ih * 0.19);
+
+      ctx.font = `800 ${posSize}px "Barlow", sans-serif`;
+      ctx.fillText(card.position, leftColX, iy + ih * 0.265);
+
+      ctx.strokeStyle = 'rgba(22, 16, 4, 0.25)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(ix + iw * 0.10, iy + ih * 0.285);
+      ctx.lineTo(ix + iw * 0.34, iy + ih * 0.285);
+      ctx.stroke();
+
+      ctx.font = `800 ${Math.max(7, Math.round(w * 0.052))}px "Barlow", sans-serif`;
+      ctx.fillText((card.nation || 'BR').slice(0, 3).toUpperCase(), leftColX, iy + ih * 0.34);
+
+      const avR = Math.min(iw * 0.23, ih * 0.165);
+      const avCx = ix + iw * 0.65;
+      const avCy = iy + ih * 0.22;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(avCx, avCy, avR, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+      ctx.fill();
+      ctx.lineWidth = Math.max(1, w * 0.01);
+      ctx.strokeStyle = 'rgba(22, 16, 4, 0.25)';
+      ctx.stroke();
+      ctx.clip();
+
+      if (!hideAvatar && avatarImgObj) {
+        ctx.drawImage(avatarImgObj, avCx - avR, avCy - avR, avR * 2, avR * 2);
+      } else {
+        ctx.fillStyle = 'rgba(22, 16, 4, 0.65)';
+        ctx.font = `400 ${Math.max(12, Math.round(avR * 0.78))}px "Forum", serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(getInitials(card.name), avCx, avCy);
+      }
+      ctx.restore();
+
+      const nameTopY = iy + ih * 0.415;
+      const nameBotY = iy + ih * 0.525;
+      ctx.strokeStyle = 'rgba(22, 16, 4, 0.25)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(ix + iw * 0.08, nameTopY);
+      ctx.lineTo(ix + iw * 0.92, nameTopY);
+      ctx.moveTo(ix + iw * 0.08, nameBotY);
+      ctx.lineTo(ix + iw * 0.92, nameBotY);
+      ctx.stroke();
+
+      ctx.fillStyle = '#161004';
+      const nameFontSize = Math.max(10, Math.round(w * 0.084));
+      ctx.font = `900 ${nameFontSize}px "Barlow", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      let displayName = (card.name || '').toUpperCase();
+      while (displayName.length > 4 && ctx.measureText(displayName).width > iw * 0.84) {
+        displayName = displayName.slice(0, -1);
+      }
+      ctx.fillText(displayName, ix + iw * 0.5, (nameTopY + nameBotY) * 0.5 + 1);
+
+      const s = card.stats;
+      const statPairs = [
+        [`${s.pac} RIT`, `${s.dri} DRI`],
+        [`${s.sho} FIN`, `${s.def} DEF`],
+        [`${s.pas} PAS`, `${s.phy} FIS`]
+      ];
+      ctx.font = `800 ${Math.max(8, Math.round(w * 0.066))}px "Chivo Mono", monospace`;
+      statPairs.forEach((pair, rIdx) => {
+        const rowY = iy + ih * (0.615 + rIdx * 0.095);
+        ctx.fillText(pair[0], ix + iw * 0.28, rowY);
+        ctx.fillText(pair[1], ix + iw * 0.72, rowY);
+      });
+
+      ctx.beginPath();
+      ctx.moveTo(ix + iw * 0.5, iy + ih * 0.565);
+      ctx.lineTo(ix + iw * 0.5, iy + ih * 0.845);
+      ctx.stroke();
+
+      ctx.font = `800 ${Math.max(7, Math.round(w * 0.048))}px "Barlow", sans-serif`;
+      ctx.fillStyle = 'rgba(22, 16, 4, 0.84)';
+      let edText = (card.edition || '').toUpperCase();
+      while (edText.length > 4 && ctx.measureText(edText).width > iw * 0.86) {
+        edText = edText.slice(0, -1);
+      }
+      ctx.fillText(edText, ix + iw * 0.5, iy + ih * 0.925);
+
+      if (badgeTopText) {
+        const pillW = Math.min(w * 0.92, Math.max(78, w * 0.78));
+        const pillH = Math.max(18, Math.round(h * 0.082));
+        const pillX = x + (w - pillW) / 2;
+        const pillY = y - pillH * 0.55;
+        drawRoundedRect(ctx, pillX, pillY, pillW, pillH, pillH / 2);
+        ctx.fillStyle = isGoldHighlight ? '#f6d365' : '#141820';
+        ctx.fill();
+        ctx.strokeStyle = isGoldHighlight ? '#ffffff' : 'rgba(246, 211, 101, 0.75)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        ctx.fillStyle = isGoldHighlight ? '#070604' : '#f6d365';
+        ctx.font = `800 ${Math.max(8, Math.round(pillH * 0.52))}px "Chivo Mono", monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(badgeTopText, pillX + pillW / 2, pillY + pillH / 2 + 0.5);
+      }
+    }
+
+    function drawRadarOnPoster(ctx, cx, cy, radius, cardA, cardB) {
+      const axes = ['pac', 'sho', 'pas', 'dri', 'def', 'phy'];
+      const labels = ['RIT', 'FIN', 'PAS', 'DRI', 'DEF', 'FIS'];
+
+      for (let ring = 1; ring <= 4; ring++) {
+        const r = (radius * ring) / 4;
+        ctx.beginPath();
+        axes.forEach((_, i) => {
+          const angle = -Math.PI / 2 + (i * 2 * Math.PI) / 6;
+          const x = cx + r * Math.cos(angle);
+          const y = cy + r * Math.sin(angle);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.closePath();
+        ctx.strokeStyle = 'rgba(212, 175, 55, 0.25)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      ctx.font = '700 13px "Barlow", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      axes.forEach((_, i) => {
+        const angle = -Math.PI / 2 + (i * 2 * Math.PI) / 6;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + radius * Math.cos(angle), cy + radius * Math.sin(angle));
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+        ctx.stroke();
+
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillText(labels[i], cx + (radius + 20) * Math.cos(angle), cy + (radius + 20) * Math.sin(angle));
+      });
+
+      const plot = (stats, fill, stroke) => {
+        ctx.beginPath();
+        axes.forEach((k, i) => {
+          const val = (stats[k] || 60) / 99;
+          const angle = -Math.PI / 2 + (i * 2 * Math.PI) / 6;
+          const x = cx + radius * val * Math.cos(angle);
+          const y = cy + radius * val * Math.sin(angle);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      };
+
+      if (cardB) plot(cardB.stats, 'rgba(203, 213, 225, 0.18)', '#cbd5e1');
+      plot(cardA.stats, 'rgba(246, 211, 101, 0.28)', '#f6d365');
+    }
+
+    function renderSharePoster(forceNoAvatar = false) {
+      const formatVal = document.getElementById('shareFormatSelect').value;
+      const [W, H] = formatVal.split('x').map(Number);
+      const eraMode = (document.getElementById('shareEraSelect') || { value: 'MODERN' }).value;
+      const topN = parseInt(document.getElementById('shareTopSelect').value, 10) || 3;
+      const manualMode = document.getElementById('chkManualMatchSelection') && document.getElementById('chkManualMatchSelection').checked;
+      const showRadar = document.getElementById('chkShareRadar').checked;
+      const showStats = document.getElementById('chkShareStats').checked;
+      const isAnon = forceNoAvatar || document.getElementById('chkShareAnon').checked;
+
+      const orig = state.currentCard;
+      const shareMatches = getShareMatchesList();
+      syncManualMatchPicker(shareMatches);
+
+      const topList = manualMode
+        ? shareMatches.filter(m => state.manualSelectedIds.includes(m.id)).slice(0, 10)
+        : shareMatches.slice(0, topN);
+
+      const finalList = topList.length ? topList : shareMatches.slice(0, topN);
+
+      const formatNames = {
+        '1080x1080': 'Publicação Quadrada',
+        '1080x1350': 'Vertical Retrato 4:5',
+        '1080x1920': 'Stories 9:16',
+        '1920x1080': 'Horizontal Comunidades'
+      };
+      document.getElementById('canvasDimLabel').textContent =
+        `Resolução de exportação: ${W} × ${H} px (${formatNames[formatVal] || formatVal}) • TOP ${finalList.length}`;
+
+      const canvas = document.getElementById('sharePosterCanvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+      const bestMatch = finalList[0];
+
+      const paintPoster = (avatarImg) => {
+        const bgGrad = ctx.createRadialGradient(W * 0.5, H * 0.15, 40, W * 0.5, H * 0.5, Math.max(W, H) * 0.85);
+        bgGrad.addColorStop(0, '#1c1810');
+        bgGrad.addColorStop(0.5, '#0b0d12');
+        bgGrad.addColorStop(1, '#050608');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        drawRoundedRect(ctx, 26, 26, W - 52, H - 52, 26);
+        ctx.strokeStyle = 'rgba(212, 175, 55, 0.58)';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillStyle = '#f6d365';
+        ctx.font = '400 32px "Forum", serif';
+        ctx.fillText('GOLDEN SCOUT', W / 2, 74);
+
+        const eraLabel = eraMode === 'CLASSIC'
+          ? 'GERAÇÕES ANTIGAS (FIFA 07 – 23 & ÍCONES)'
+          : 'JOGADORES ATUAIS (EA FC 25 / FC 26)';
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '700 13px "Barlow", sans-serif';
+        ctx.fillText(`ANÁLISE OFICIAL DE EQUIVALÊNCIA TÉCNICA • ${eraLabel} • TOP ${finalList.length}`, W / 2, 98);
+
+        const isLandscape = W > H;
+        const footerY = H - 38;
+        const topAreaY = 116;
+
+        if (!isLandscape) {
+          const hasHeroExtras = showRadar || showStats;
+          const heroCardH = finalList.length >= 6
+            ? (H >= 1350 ? 255 : 225)
+            : (H >= 1350 ? 310 : 275);
+          const heroCardW = Math.round(heroCardH * 0.69);
+
+          let heroX;
+          if (!hasHeroExtras) {
+            heroX = (W - heroCardW) / 2;
+          } else if (showRadar && showStats) {
+            heroX = 56;
+          } else {
+            heroX = 110;
+          }
+
+          drawPosterCard(ctx, orig, heroX, topAreaY + 12, heroCardW, heroCardH, true, isAnon, avatarImg, 'PLAYER ANALYZED');
+
+          if (showRadar) {
+            const radarCx = showStats ? (heroX + heroCardW + 175) : (W - 245);
+            const radarCy = topAreaY + 12 + heroCardH * 0.52;
+            const radarR = Math.min(92, Math.round(heroCardH * 0.34));
+            drawRadarOnPoster(ctx, radarCx, radarCy, radarR, orig, bestMatch);
+          }
+
+          if (showStats) {
+            const statsX = showRadar ? (heroX + heroCardW + 335) : (heroX + heroCardW + 65);
+            const statsW = W - statsX - 52;
+            const statsY = topAreaY + 14;
+            const statsH = heroCardH;
+
+            drawRoundedRect(ctx, statsX, statsY, statsW, statsH, 16);
+            ctx.fillStyle = 'rgba(13, 16, 21, 0.85)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(212, 175, 55, 0.35)';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#f6d365';
+            ctx.font = '800 13px "Barlow", sans-serif';
+            ctx.fillText('ATRIBUTOS INDIVIDUAIS', statsX + 18, statsY + 26);
+
+            const st = orig.stats;
+            const statItems = [
+              { k: 'RIT', v: st.pac },
+              { k: 'FIN', v: st.sho },
+              { k: 'PAS', v: st.pas },
+              { k: 'DRI', v: st.dri },
+              { k: 'DEF', v: st.def },
+              { k: 'FIS', v: st.phy }
+            ];
+
+            const stepY = (statsH - 46) / 6;
+            statItems.forEach((it, idx) => {
+              const ry = statsY + 46 + idx * stepY;
+              ctx.fillStyle = '#94a3b8';
+              ctx.font = '700 12px "Barlow", sans-serif';
+              ctx.textAlign = 'left';
+              ctx.fillText(it.k, statsX + 18, ry);
+
+              ctx.fillStyle = '#faecc8';
+              ctx.font = '800 13px "Chivo Mono", monospace';
+              ctx.textAlign = 'right';
+              ctx.fillText(`${it.v}`, statsX + statsW - 18, ry);
+
+              const barX = statsX + 54;
+              const barW = statsW - 108;
+              drawRoundedRect(ctx, barX, ry - 8, barW, 7, 3.5);
+              ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+              ctx.fill();
+
+              drawRoundedRect(ctx, barX, ry - 8, Math.max(6, barW * (it.v / 99)), 7, 3.5);
+              ctx.fillStyle = '#f6d365';
+              ctx.fill();
+            });
+          }
+
+          const dividerY = topAreaY + heroCardH + 34;
+          ctx.strokeStyle = 'rgba(212, 175, 55, 0.25)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(52, dividerY);
+          ctx.lineTo(W - 52, dividerY);
+          ctx.stroke();
+
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#faecc8';
+          ctx.font = '800 15px "Barlow", sans-serif';
+          ctx.fillText(
+            `TOP ${finalList.length} JOGADORES MAIS SEMELHANTES (${eraMode === 'CLASSIC' ? 'GERAÇÕES ANTIGAS' : 'EA FC 25 / FC 26'})`,
+            W / 2,
+            dividerY + 26
+          );
+
+          const gridTopY = dividerY + 52;
+          const gridAvailH = (footerY - 24) - gridTopY;
+          const gridAvailW = W - 96;
+
+          const cols = finalList.length <= 3 ? finalList.length : (finalList.length <= 5 ? 3 : 5);
+          const rows = Math.ceil(finalList.length / cols);
+          const gapX = cols === 5 ? 16 : 26;
+          const gapY = rows > 1 ? 26 : 0;
+
+          const maxCardW = (gridAvailW - gapX * (cols - 1)) / cols;
+          const maxCardH = (gridAvailH - gapY * (rows - 1)) / rows;
+          const cardH = Math.min(maxCardH, maxCardW / 0.69);
+          const cardW = cardH * 0.69;
+
+          for (let r = 0; r < rows; r++) {
+            const rowItems = finalList.slice(r * cols, (r + 1) * cols);
+            const rowTotalW = rowItems.length * cardW + (rowItems.length - 1) * gapX;
+            const startX = (W - rowTotalW) / 2;
+            const totalGridH = rows * cardH + (rows - 1) * gapY;
+            const startY = gridTopY + Math.max(0, (gridAvailH - totalGridH) / 2) + r * (cardH + gapY);
+
+            rowItems.forEach((m, cIdx) => {
+              const globalIdx = r * cols + cIdx;
+              const cx = startX + cIdx * (cardW + gapX);
+              drawPosterCard(
+                ctx,
+                m,
+                cx,
+                startY,
+                cardW,
+                cardH,
+                false,
+                false,
+                null,
+                `#${globalIdx + 1} • ${m.similarity}%`
+              );
+            });
+          }
+        } else {
+          const heroCardH = 385;
+          const heroCardW = Math.round(heroCardH * 0.69);
+          const heroX = 64;
+          const heroY = 148;
+
+          drawPosterCard(ctx, orig, heroX, heroY, heroCardW, heroCardH, true, isAnon, avatarImg, 'PLAYER ANALYZED');
+
+          if (showRadar) {
+            drawRadarOnPoster(ctx, heroX + heroCardW / 2, heroY + heroCardH + 170, 108, orig, bestMatch);
+          }
+
+          if (showStats && !showRadar) {
+            const st = orig.stats;
+            const sBoxY = heroY + heroCardH + 45;
+            drawRoundedRect(ctx, heroX, sBoxY, heroCardW, 250, 16);
+            ctx.fillStyle = 'rgba(13, 16, 21, 0.85)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(212, 175, 55, 0.35)';
+            ctx.stroke();
+
+            const list = [
+              ['RIT', st.pac], ['FIN', st.sho], ['PAS', st.pas],
+              ['DRI', st.dri], ['DEF', st.def], ['FIS', st.phy]
+            ];
+            list.forEach(([lbl, val], idx) => {
+              const ry = sBoxY + 34 + idx * 36;
+              ctx.fillStyle = '#94a3b8';
+              ctx.font = '700 13px "Barlow", sans-serif';
+              ctx.textAlign = 'left';
+              ctx.fillText(lbl, heroX + 18, ry);
+              ctx.fillStyle = '#f6d365';
+              ctx.font = '800 14px "Chivo Mono", monospace';
+              ctx.textAlign = 'right';
+              ctx.fillText(String(val), heroX + heroCardW - 18, ry);
+            });
+          }
+
+          const rightX = heroX + heroCardW + 64;
+          const rightW = W - rightX - 60;
+          const rightTopY = 165;
+          const rightAvailH = (footerY - 30) - rightTopY;
+
+          const cols = finalList.length <= 3 ? finalList.length : (finalList.length <= 5 ? 3 : 5);
+          const rows = Math.ceil(finalList.length / cols);
+          const gapX = cols === 5 ? 20 : 32;
+          const gapY = rows > 1 ? 30 : 0;
+
+          const maxCardW = (rightW - gapX * (cols - 1)) / cols;
+          const maxCardH = (rightAvailH - gapY * (rows - 1)) / rows;
+          const cardH = Math.min(maxCardH, maxCardW / 0.69);
+          const cardW = cardH * 0.69;
+
+          for (let r = 0; r < rows; r++) {
+            const rowItems = finalList.slice(r * cols, (r + 1) * cols);
+            const rowTotalW = rowItems.length * cardW + (rowItems.length - 1) * gapX;
+            const startX = rightX + (rightW - rowTotalW) / 2;
+            const totalGridH = rows * cardH + (rows - 1) * gapY;
+            const startY = rightTopY + Math.max(0, (rightAvailH - totalGridH) / 2) + r * (cardH + gapY);
+
+            rowItems.forEach((m, cIdx) => {
+              const globalIdx = r * cols + cIdx;
+              const cx = startX + cIdx * (cardW + gapX);
+              drawPosterCard(
+                ctx,
+                m,
+                cx,
+                startY,
+                cardW,
+                cardH,
+                false,
+                false,
+                null,
+                `#${globalIdx + 1} • ${m.similarity}%`
+              );
+            });
+          }
+        }
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '700 13px "Barlow", sans-serif';
+        ctx.fillText('GERADO VIA GOLDEN SCOUT • INTELIGÊNCIA ESPORTIVA & DNA TÉCNICO', W / 2, footerY);
+
+        try {
+          const dataUrl = canvas.toDataURL('image/png');
+          const previewImg = document.getElementById('sharePosterImage');
+          const fullImg = document.getElementById('fullscreenPosterImg');
+          if (previewImg) previewImg.src = dataUrl;
+          if (fullImg && fullImg.src) fullImg.src = dataUrl;
+        } catch (secErr) {
+          if (!forceNoAvatar) {
+            renderSharePoster(true);
+          }
+        }
+      };
+
+      if (!isAnon && orig.avatarUrl) {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => paintPoster(img);
+        img.onerror = () => paintPoster(null);
+        img.src = orig.avatarUrl;
+      } else {
+        paintPoster(null);
+      }
+    }
+
+    function dataURLToBlob(dataUrl) {
+      const parts = dataUrl.split(',');
+      const mimeMatch = parts[0].match(/:(.*?);/);
+      const mime = mimeMatch ? mimeMatch[1] : 'image/png';
+      const binary = atob(parts[1]);
+      const len = binary.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return new Blob([bytes], { type: mime });
+    }
+
+    async function downloadShareImage() {
+      const canvas = document.getElementById('sharePosterCanvas');
+      const previewImg = document.getElementById('sharePosterImage');
+      const topN = document.getElementById('shareTopSelect').value || '3';
+      const eraMode = (document.getElementById('shareEraSelect') || { value: 'MODERN' }).value;
+      const safeName = (state.currentCard.name || 'jogador').toLowerCase().replace(/[^a-z0-9]/g, '_');
+      const filename = `golden-scout-${safeName}-${eraMode.toLowerCase()}-top${topN}.png`;
+
+      let dataUrl = '';
+      try {
+        dataUrl = canvas.toDataURL('image/png');
+      } catch (err) {
+        renderSharePoster(true);
+        try {
+          dataUrl = canvas.toDataURL('image/png');
+        } catch (err2) {
+          dataUrl = previewImg ? previewImg.src : '';
+        }
+      }
+
+      if (!dataUrl || !dataUrl.startsWith('data:image')) {
+        showToast('Erro ao gerar imagem PNG. Tente novamente.');
+        return;
+      }
+
+      if (previewImg) {
+        previewImg.src = dataUrl;
+        previewImg.classList.add('highlight-save');
+        setTimeout(() => previewImg.classList.remove('highlight-save'), 2200);
+      }
+
+      const blob = dataURLToBlob(dataUrl);
+      const file = new File([blob], filename, { type: 'image/png' });
+
+      try {
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: `GOLDEN SCOUT — ${state.currentCard.name}`,
+            text: `Análise técnica de ${state.currentCard.name} (${state.currentCard.overall} ${state.currentCard.position}) no GOLDEN SCOUT.`
+          });
+          showToast('Imagem pronta para salvar ou compartilhar!');
+          return;
+        }
+      } catch (shareErr) {
+        if (shareErr && shareErr.name === 'AbortError') return;
+      }
+
+      try {
+        if (window.claude && window.claude.use) {
+          try {
+            const dl = await window.claude.use('downloads');
+            await dl.save({ filename: filename, data: blob });
+            showToast('Imagem salva.');
+            return;
+          } catch (dlCap) { if (dlCap && dlCap.code === 'declined') return; }
+        }
+        const blobUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.download = filename;
+        link.rel = 'noopener';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
+        showToast('Download iniciado! Ou segure a imagem acima para salvar na galeria.');
+      } catch (dlErr) {
+        const fallbackLink = document.createElement('a');
+        fallbackLink.href = dataUrl;
+        fallbackLink.download = filename;
+        document.body.appendChild(fallbackLink);
+        fallbackLink.click();
+        document.body.removeChild(fallbackLink);
+        showToast('Pressione e segure sobre a imagem acima para salvar na galeria.');
+      }
+    }
+
+    // =========================================================================
+    // SISTEMA DE LINK PÚBLICO COMPARTILHÁVEL
+    // =========================================================================
+    function generateShortId() {
+      return Math.random().toString(36).substring(2, 8);
+    }
+
+    function ensureShareLinkRecord() {
+      const id = generateShortId();
+      state.activeShareId = id;
+      state.sharedLinks[id] = {
+        id,
+        isPublic: true,
+        card: JSON.parse(JSON.stringify(state.currentCard)),
+        matches: getShareMatchesList().slice(0, 10)
+      };
+      persistStorage();
+
+      const baseUrl = window.location.origin && window.location.origin !== 'null'
+        ? `${window.location.origin}${window.location.pathname}`
+        : 'https://goldenscout.app/share';
+      const fullUrl = `${baseUrl}?share=${id}`;
+      document.getElementById('publicShareUrlInput').value = fullUrl;
+      document.getElementById('chkLinkPublic').checked = true;
+    }
+
+    function toggleShareLinkPrivacy() {
+      if (!state.activeShareId || !state.sharedLinks[state.activeShareId]) return;
+      const isPub = document.getElementById('chkLinkPublic').checked;
+      state.sharedLinks[state.activeShareId].isPublic = isPub;
+      persistStorage();
+      showToast(isPub ? 'Link público ativado.' : 'Link marcado como privado.');
+    }
+
+    function copyShareLink() {
+      const input = document.getElementById('publicShareUrlInput');
+      input.select();
+      input.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast('Link público copiado para a área de transferência!');
+      } catch (e) {
+        showToast('Selecione e copie o link exibido.');
+      }
+    }
+
+    function nativeShareLink() {
+      const url = document.getElementById('publicShareUrlInput').value;
+      const title = `GOLDEN SCOUT — ${state.currentCard.name}`;
+      if (navigator.share) {
+        navigator.share({ title, text: `Confira a análise técnica de ${state.currentCard.name} no GOLDEN SCOUT:`, url }).catch(() => {});
+      } else {
+        copyShareLink();
+      }
+    }
+
+    function shareToSocial(network) {
+      const url = encodeURIComponent(document.getElementById('publicShareUrlInput').value);
+      const top1 = getShareMatchesList()[0];
+      const msg = encodeURIComponent(
+        `Análise GOLDEN SCOUT: ${state.currentCard.name} (${state.currentCard.overall} ${state.currentCard.position}) tem ${top1 ? top1.similarity : 90}% de semelhança técnica com ${top1 ? top1.name : 'craques do EA FC'}!`
+      );
+
+      if (network === 'whatsapp') {
+        window.open(`https://api.whatsapp.com/send?text=${msg}%20${url}`, '_blank');
+      } else if (network === 'twitter') {
+        window.open(`https://twitter.com/intent/tweet?text=${msg}&url=${url}`, '_blank');
+      } else if (network === 'facebook') {
+        window.open(`https://www.facebook.com/sharer/sharer.php?u=${url}`, '_blank');
+      } else if (network === 'telegram') {
+        window.open(`https://t.me/share/url?url=${url}&text=${msg}`, '_blank');
+      } else {
+        copyShareLink();
+        showToast('Link copiado! Cole diretamente no Instagram Stories ou Discord.');
+      }
+    }
+
+    function previewPublicSharePage() {
+      if (!state.activeShareId) return;
+      closeShareStudio();
+      activatePublicShareView(state.activeShareId);
+    }
+
+    function activatePublicShareView(shareId) {
+      const record = state.sharedLinks[shareId];
+      if (!record || !record.isPublic) {
+        showToast('Esta análise compartilhada está privada ou indisponível.');
+        return;
+      }
+      state.currentCard = JSON.parse(JSON.stringify(record.card));
+      populateFormFromState();
+      runFullAnalysis(false);
+      document.getElementById('publicShareBanner').style.display = 'block';
+      document.getElementById('publicBannerTitle').textContent =
+        `Análise Pública: ${record.card.name} (${record.card.overall} ${record.card.position})`;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function exitPublicShareView() {
+      document.getElementById('publicShareBanner').style.display = 'none';
+      const cleanUrl = window.location.pathname;
+      window.history.replaceState({}, document.title, cleanUrl);
+    }
+
+    // =========================================================================
+    // NOTIFICAÇÕES TOAST & PARTÍCULAS DOURADAS SUTIS DE FUNDO
+    // =========================================================================
+    let toastTimeout = null;
+    function showToast(text) {
+      const el = document.getElementById('toastMsg');
+      el.textContent = text;
+      el.classList.add('show');
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => el.classList.remove('show'), 3200);
+    }
+
+    function initAmbientParticles() {
+      const canvas = document.getElementById('bgParticles');
+      const ctx = canvas.getContext('2d');
+      let w = (canvas.width = window.innerWidth);
+      let h = (canvas.height = window.innerHeight);
+
+      window.addEventListener('resize', () => {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+      });
+
+      const particles = Array.from({ length: 34 }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: Math.random() * 1.6 + 0.5,
+        vy: -(Math.random() * 0.25 + 0.08),
+        vx: (Math.random() - 0.5) * 0.15,
+        alpha: Math.random() * 0.35 + 0.08
+      }));
+
+      function animate() {
+        ctx.clearRect(0, 0, w, h);
+        particles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; }
+          if (p.x < -10) p.x = w + 10;
+          if (p.x > w + 10) p.x = -10;
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(212, 175, 55, ${p.alpha})`;
+          ctx.fill();
+        });
+        requestAnimationFrame(animate);
+      }
+      animate();
+    }
+
+    // =========================================================================
+    // INICIALIZAÇÃO DA APLICAÇÃO
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      initAmbientParticles();
+      renderQuickPresets();
+      setupUploadDropzone();
+      populateFormFromState();
+      runFullAnalysis(false);
+      renderHistoryAndFavorites();
+
+      const params = new URLSearchParams(window.location.search);
+      const sharedId = params.get('share');
+      if (sharedId && state.sharedLinks[sharedId]) {
+        activatePublicShareView(sharedId);
+      }
+    });
+  </script>
+<script id="gs-premium-js">
+(function(){
+  var d=document,root=d.documentElement;
+  try{if(d.fonts&&d.fonts.load){['700 16px "Barlow"','800 16px "Barlow"','900 16px "Barlow"','400 16px "Forum"','700 16px "Chivo Mono"','500 16px "Instrument Sans"'].forEach(function(f){d.fonts.load(f).catch(function(){});});}}catch(e){}
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  var fine=matchMedia('(hover:hover) and (pointer:fine)').matches;
+  root.classList.add('gs-js');
+  /* abertura cinematografica */
+  try{var it=d.createElement('div');it.id='gsIntro';it.innerHTML='<span>GOLDEN SCOUT</span><i></i>';d.body.appendChild(it);setTimeout(function(){it.remove()},1900);}catch(e){}
+  /* revelacao dos paineis ao entrar na tela */
+  function reveal(list){list.forEach(function(el,i){el.style.setProperty('--gs-d',(i*90)+'ms');el.classList.add('gs-in');});}
+  var seen=new WeakSet();
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){var vis=[];es.forEach(function(e){if(e.isIntersecting){io.unobserve(e.target);vis.push(e.target);}});if(vis.length)reveal(vis);},{threshold:.04,rootMargin:'0px 0px -4% 0px'});
+    var watch=function(){d.querySelectorAll('main .panel').forEach(function(p){if(!seen.has(p)){seen.add(p);io.observe(p);}});};
+    watch();
+    var mo=new MutationObserver(watch);var m=d.querySelector('main');if(m)mo.observe(m,{childList:true,subtree:true});
+    setTimeout(function(){d.querySelectorAll('main .panel:not(.gs-in)').forEach(function(p){if(p.offsetParent!==null&&p.getBoundingClientRect().top<innerHeight)p.classList.add('gs-in');});},2800);
+  }else{d.querySelectorAll('main .panel').forEach(function(p){p.classList.add('gs-in');});}
+  /* cabecalho ao rolar */
+  var hd=d.querySelector('header');
+  addEventListener('scroll',function(){if(hd)hd.classList.toggle('gs-scrolled',scrollY>8);},{passive:true});
+  if(!fine)return;
+  /* luz ambiente, holofote nos paineis e inclinacao das cartas */
+  var aura=d.createElement('div');aura.id='gsAura';d.body.appendChild(aura);
+  var raf=0,cur=null;
+  function resetCard(c){if(!c)return;c.style.setProperty('--rx','0deg');c.style.setProperty('--ry','0deg');c.classList.remove('gs-tilting');}
+  d.addEventListener('pointermove',function(e){
+    if(raf)return;var x=e.clientX,y=e.clientY,tg=e.target;
+    raf=requestAnimationFrame(function(){raf=0;
+      root.classList.add('gs-aura-on');aura.style.transform='translate3d('+x+'px,'+y+'px,0)';
+      var p=tg.closest&&tg.closest('.panel');
+      if(p){var r=p.getBoundingClientRect();p.style.setProperty('--px',(x-r.left)+'px');p.style.setProperty('--py',(y-r.top)+'px');}
+      var c=tg.closest&&tg.closest('.ut-card');
+      if(c!==cur){resetCard(cur);cur=c;}
+      if(c){var b=c.getBoundingClientRect(),u=(x-b.left)/b.width,v=(y-b.top)/b.height;
+        c.classList.add('gs-tilting');c.style.setProperty('--ry',((u-.5)*14).toFixed(2)+'deg');c.style.setProperty('--rx',((.5-v)*14).toFixed(2)+'deg');
+        c.style.setProperty('--mx',(u*100).toFixed(1)+'%');c.style.setProperty('--my',(v*100).toFixed(1)+'%');}
+    });
+  },{passive:true});
+  d.addEventListener('pointerleave',function(){resetCard(cur);cur=null;root.classList.remove('gs-aura-on');});
+})();
+</script>
+</body>
+</html>
