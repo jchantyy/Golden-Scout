@@ -1496,8 +1496,8 @@ body.gs-empty #resultsDashboard{display:none}
               <span class="badge-gold">OCR + Motor Estatístico</span>
             </div>
 
-            <div class="section-kicker">Seleção Rápida de Referência</div>
-            <div class="preset-strip" id="presetContainer"></div>
+            <div class="section-kicker" style="display:none">Seleção Rápida de Referência</div>
+            <div class="preset-strip" id="presetContainer" style="display:none"></div>
 
             <div class="import-tabs">
               <button class="sub-tab active" data-import="upload" onclick="switchImportTab('upload')">
@@ -2468,6 +2468,258 @@ body.gs-empty #resultsDashboard{display:none}
       return result;
     }
 
+    // =========================================================================
+    // LEITURA DE CARTA POR OCR COM CAIXAS DE PALAVRAS (associa numero e rotulo pela posicao)
+    // =========================================================================
+    const GS_POS_TOKENS = ['ATA','SA','PE','PD','PON','MEI','MC','VOL','ZAG','LE','LD','GOL','ST','CF','LW','RW','CAM','CM','CDM','CB','LB','RB','GK','LM','RM','LWB','RWB'];
+    const GS_LABELS = { RIT:'pac', PAC:'pac', RTM:'pac', FIN:'sho', SHO:'sho', PAS:'pas', DRI:'dri', DRB:'dri', DEF:'def', FIS:'phy', PHY:'phy' };
+    const GS_BAD = new Set(['OURO','PRATA','BRONZE','ICON','ICONE','GOLD','SILVER','PELADOMETRO','MEMBROS','GOLS','ASSIST','JOGOS','FALTAS','CARTA','PONTA','ALA','COM','CONTA','LATERAL','DIREITO','ESQUERDO','COMPARTILHAR','ENVIAR','IMAGEM','WHATSAPP','TWITTER','INSTAGRAM','TIKTOK','COPIAR','LINK','RITMO','FINALIZACAO','FIN','RIT','PAC','SHO','PAS','DRI','DEF','FIS','PHY']);
+
+    function gsNumTok(t) {
+      let s = String(t || '').toUpperCase().replace(/[^A-Z0-9|]/g, '');
+      if (s.length !== 2 || !/\d/.test(s)) return null;
+      s = s.replace(/[OQD]/g, '0').replace(/[IL|]/g, '1').replace(/S/g, '5').replace(/B/g, '8').replace(/Z/g, '2');
+      return /^\d\d$/.test(s) ? parseInt(s, 10) : null;
+    }
+
+    function gsLabelInfo(t) {
+      let s = String(t || '').toUpperCase().replace(/\u00cd/g, 'I').replace(/[^A-Z0-9]/g, '');
+      if (s.length !== 3) return null;
+      s = s.replace(/0/g, 'O').replace(/1/g, 'I').replace(/3/g, 'E').replace(/5/g, 'S').replace(/8/g, 'B');
+      if (GS_LABELS[s]) return { k: GS_LABELS[s], exact: true };
+      const keys = new Set();
+      for (const L in GS_LABELS) {
+        let d = 0;
+        for (let i = 0; i < 3; i++) if (L[i] !== s[i]) d++;
+        if (d === 1) keys.add(GS_LABELS[L]);
+      }
+      return keys.size === 1 ? { k: [...keys][0], exact: false } : null;
+    }
+
+    function gsPosTok(t) {
+      const s = String(t || '').toUpperCase().replace(/[^A-Z]/g, '');
+      return GS_POS_TOKENS.includes(s) ? s : null;
+    }
+
+    function gsExpandWords(words) {
+      const out = [];
+      (words || []).forEach(w => {
+        const txt = String(w.text || '').trim();
+        if (!txt || !w.bbox) return;
+        const base = { conf: w.confidence == null ? 60 : w.confidence, src: w.src };
+        const b = w.bbox, wd = Math.max(1, b.x1 - b.x0);
+        let m = txt.match(/^(\d{2})\s*([A-Za-z\u00cd\u00ed]{3})$/), cut;
+        if (m) { cut = b.x0 + wd * 0.4; out.push({ ...base, text: m[1], bbox: { x0: b.x0, y0: b.y0, x1: cut, y1: b.y1 } }); out.push({ ...base, text: m[2], bbox: { x0: cut, y0: b.y0, x1: b.x1, y1: b.y1 } }); return; }
+        m = txt.match(/^([A-Za-z\u00cd\u00ed]{3})\s*(\d{2})$/);
+        if (m) { cut = b.x0 + wd * 0.6; out.push({ ...base, text: m[1], bbox: { x0: b.x0, y0: b.y0, x1: cut, y1: b.y1 } }); out.push({ ...base, text: m[2], bbox: { x0: cut, y0: b.y0, x1: b.x1, y1: b.y1 } }); return; }
+        out.push({ ...base, text: txt, bbox: { x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1 } });
+      });
+      return out.map(w => ({ t: w.text, c: w.conf, src: w.src, x0: w.bbox.x0, y0: w.bbox.y0, x1: w.bbox.x1, y1: w.bbox.y1,
+        cx: (w.bbox.x0 + w.bbox.x1) / 2, cy: (w.bbox.y0 + w.bbox.y1) / 2, w: w.bbox.x1 - w.bbox.x0, h: w.bbox.y1 - w.bbox.y0 }));
+    }
+
+    function gsParseCardWords(rawWords, W, H) {
+      const items = gsExpandWords(rawWords);
+      const nums = items.map(it => ({ ...it, n: gsNumTok(it.t) })).filter(it => it.n !== null && it.n >= 10);
+      const labels = items.map(it => ({ ...it, info: gsLabelInfo(it.t) })).filter(it => it.info);
+      const pairs = [];
+      labels.forEach((lb, li) => {
+        nums.forEach((nm, ni) => {
+          const hh = Math.max(lb.h, nm.h), dy = Math.abs(nm.cy - lb.cy);
+          let score = null;
+          if (dy <= hh * 0.9) {
+            const left = nm.x1 <= lb.x0, gap = left ? lb.x0 - nm.x1 : (lb.x1 <= nm.x0 ? nm.x0 - lb.x1 : 0);
+            if (gap <= hh * 4) score = gap + (left ? 0 : hh * 0.8) + dy * 0.5;
+          } else if (nm.cy > lb.cy && nm.cy - lb.cy <= hh * 3.2 && Math.abs(nm.cx - lb.cx) <= Math.max(lb.w, nm.w)) {
+            score = hh * 2.5 + (nm.cy - lb.cy) * 0.3 + Math.abs(nm.cx - lb.cx);
+          }
+          if (score !== null) pairs.push({ li, ni, score: score - (lb.info.exact ? hh : 0) });
+        });
+      });
+      pairs.sort((a, b) => a.score - b.score);
+      const usedL = new Set(), usedN = new Set(), usedK = new Set(), stats = {}, owner = {};
+      pairs.forEach(p => {
+        const lb = labels[p.li];
+        if (usedL.has(p.li) || usedN.has(p.ni) || usedK.has(lb.info.k)) return;
+        stats[lb.info.k] = nums[p.ni].n; owner[lb.info.k] = p.ni;
+        usedL.add(p.li); usedN.add(p.ni); usedK.add(lb.info.k);
+      });
+      // Rotulo ilegivel: infere pelo encaixe na grade 3x2 (PAC/FIN/PAS a esquerda; DRI/DEF/FIS a direita)
+      const GRID = { pac: [0, 0], sho: [0, 1], pas: [0, 2], dri: [1, 0], def: [1, 1], phy: [1, 2] };
+      const known = Object.keys(stats);
+      if (known.length >= 3 && known.length < 6) {
+        const colX = [[], []], rowY = [[], [], []], hs0 = [];
+        known.forEach(k => { const nm = nums[owner[k]], g = GRID[k]; colX[g[0]].push(nm.cx); rowY[g[1]].push(nm.cy); hs0.push(nm.h); });
+        const avg = arr => arr.length ? arr.reduce((x, y) => x + y, 0) / arr.length : null, hh0 = avg(hs0);
+        Object.keys(GRID).filter(k => !(k in stats)).forEach(k => {
+          const g = GRID[k], cx = avg(colX[g[0]]), cy = avg(rowY[g[1]]);
+          if (cx === null || cy === null) return;
+          let best = null, bd = Infinity;
+          nums.forEach((nm, i) => {
+            if (usedN.has(i)) return;
+            const dx = Math.abs(nm.cx - cx), dy = Math.abs(nm.cy - cy);
+            if (dx <= hh0 * 1.6 && dy <= hh0 * 0.9 && dx + dy < bd) { bd = dx + dy; best = i; }
+          });
+          if (best !== null) { stats[k] = nums[best].n; usedN.add(best); }
+        });
+      }
+      const usedLabels = [...usedL].map(i => labels[i]);
+      const statNums = [...usedN].map(i => nums[i]);
+      const statTop = usedLabels.length ? Math.min(...usedLabels.map(l => l.y0)) : Infinity;
+      const hs = statNums.map(n => n.h).sort((a, b) => a - b);
+      const medH = hs.length ? hs[Math.floor(hs.length / 2)] : 0;
+
+      let ovr = null;
+      let cands = nums.filter((n, i) => !usedN.has(i) && n.n >= 50 && n.cy < statTop);
+      if (medH) { const big = cands.filter(n => n.h >= medH * 1.1); if (big.length) cands = big; }
+      cands.sort((a, b) => (b.h - a.h) || ((a.cx + a.cy) - (b.cx + b.cy)));
+      if (cands.length) ovr = cands[0];
+
+      let pos = null;
+      const posItems = items.map(it => ({ it, p: gsPosTok(it.t) })).filter(x => x.p && x.it.cy < statTop);
+      if (posItems.length) {
+        if (ovr) {
+          const sc = posItems.filter(x => x.it.cy > ovr.cy - ovr.h * 0.3 && Math.abs(x.it.cx - ovr.cx) < Math.max(ovr.w * 2.2, x.it.w * 2.5))
+            .map(x => ({ x, d: Math.abs(x.it.cx - ovr.cx) + Math.abs(x.it.cy - ovr.y1) * 1.5 })).sort((a, b) => a.d - b.d);
+          if (sc.length) pos = sc[0].x;
+        }
+        if (!pos) pos = posItems.sort((a, b) => a.it.cy - b.it.cy)[0];
+      }
+
+      const elig = items.map(it => {
+        const clean = it.t.replace(/[^A-Za-z\u00c0-\u00ff.'-]/g, '');
+        const key = clean.toUpperCase().replace(/[.'-]/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        const initial = /^[A-Za-z\u00c0-\u00ff]\.$/.test(clean);
+        return { it, clean, key, ok: (initial || key.length >= 2) && !GS_BAD.has(key) && !gsPosTok(clean) && !gsLabelInfo(it.t) && !gsNumTok(it.t) && it.c >= 35 && clean.length === it.t.trim().length };
+      }).filter(e => e.ok).sort((a, b) => a.it.cy - b.it.cy);
+      const lines = [];
+      elig.forEach(e => {
+        const ln = lines.find(l => Math.abs(l.cy - e.it.cy) <= 0.6 * Math.max(l.h, e.it.h));
+        if (ln) { ln.ws.push(e); ln.cy = ln.ws.reduce((s, x) => s + x.it.cy, 0) / ln.ws.length; ln.h = Math.max(ln.h, e.it.h); }
+        else lines.push({ ws: [e], cy: e.it.cy, h: e.it.h });
+      });
+      const centerX = usedLabels.length >= 2 ? usedLabels.reduce((s, l) => s + l.cx, 0) / usedLabels.length : W / 2;
+      const topBound = pos ? pos.it.cy : (ovr ? ovr.cy : -Infinity);
+      let bestName = '', bestScore = 0;
+      lines.forEach(l => {
+        l.ws.sort((a, b) => a.it.x0 - b.it.x0);
+        const groups = [[l.ws[0]]];
+        for (let i = 1; i < l.ws.length; i++) {
+          const prev = l.ws[i - 1].it, cur = l.ws[i].it;
+          if (cur.x0 - prev.x1 > 2.5 * Math.max(prev.h, cur.h)) groups.push([l.ws[i]]); else groups[groups.length - 1].push(l.ws[i]);
+        }
+        groups.forEach(g => {
+          const text = g.map(x => x.clean).join(' ').toUpperCase();
+          const letters = text.replace(/[^A-Z\u00c0-\u00dd]/g, '').length;
+          const cy = g.reduce((s, x) => s + x.it.cy, 0) / g.length, cx = g.reduce((s, x) => s + x.it.cx, 0) / g.length;
+          const mh = g.reduce((s, x) => s + x.it.h, 0) / g.length;
+          if (letters < 3 || letters > 24 || g.length > 4 || cy <= topBound || cy >= statTop) return;
+          const score = Math.min(letters, 18) * mh * (1 - Math.min(0.5, Math.abs(cx - centerX) / W));
+          if (score > bestScore) { bestScore = score; bestName = text; }
+        });
+      });
+
+      const all = items.map(i => i.t.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')).join(' ');
+      let edition = '';
+      if (/\bOURO\b|\bGOLD\b/.test(all)) edition = 'Ouro'; else if (/\bPRATA\b|\bSILVER\b/.test(all)) edition = 'Prata'; else if (/\bBRONZE\b/.test(all)) edition = 'Bronze'; else if (/\bICON[E]?\b/.test(all)) edition = '\u00cdcone';
+
+      const res = { name: bestName, overall: ovr ? ovr.n : null, position: pos ? pos.p : null, stats, edition };
+      const found = (res.name ? 1 : 0) + (res.overall ? 1 : 0) + (res.position ? 1 : 0) + Object.keys(stats).length;
+      if (!found) return null;
+      Object.defineProperty(res, '_ovrBox', { value: ovr ? { x0: ovr.x0, y0: ovr.y0, x1: ovr.x1, y1: ovr.y1, src: ovr.src } : null, enumerable: false });
+      return res;
+    }
+
+    function gsMergeWords(a, b) {
+      const out = (a || []).map(w => ({ ...w, src: 'A' }));
+      (b || []).forEach(w0 => {
+        if (!w0.bbox) return;
+        const w = { ...w0, src: 'B' }, cx = (w.bbox.x0 + w.bbox.x1) / 2, cy = (w.bbox.y0 + w.bbox.y1) / 2;
+        const hit = out.findIndex(o => o.bbox && cx >= o.bbox.x0 && cx <= o.bbox.x1 && cy >= o.bbox.y0 && cy <= o.bbox.y1);
+        if (hit < 0) out.push(w); else if ((w.confidence || 0) > (out[hit].confidence || 0) + 10) out[hit] = w;
+      });
+      return out;
+    }
+
+    function gsCropOvrBox(b, W, H) {
+      const w = b.x1 - b.x0, h = b.y1 - b.y0, cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      const x = cl(b.x0 - w * 0.35, 0, W), y = cl(b.y0 - h * 0.3, 0, H);
+      return { x, y, w: cl(b.x1 + w * 0.35, 0, W) - x, h: cl(b.y1 + h * 0.3, 0, H) - y };
+    }
+
+    // vota entre varias leituras de apenas digitos do overall (ex.: "S1" lido como 51 vs 81)
+    function gsPickOvr(res, texts) {
+      const votes = {};
+      (texts || []).forEach(t => {
+        const d = String(t || '').replace(/\D/g, '');
+        if (/^\d\d$/.test(d) && parseInt(d, 10) >= 50) votes[d] = (votes[d] || 0) + 1;
+      });
+      const ks = Object.keys(votes).sort((a, b) => votes[b] - votes[a]);
+      if (ks.length && (votes[ks[0]] >= 2 || !res.overall)) res.overall = parseInt(ks[0], 10);
+      return res;
+    }
+
+    async function gsOcrCard(img) {
+      const w0 = img.naturalWidth || img.width, h0 = img.naturalHeight || img.height;
+      if (!w0 || !h0) return null;
+      const k = Math.max(0.6, Math.min(2.5, 1800 / Math.max(w0, h0)));
+      const W = Math.round(w0 * k), H = Math.round(h0 * k);
+      const mk = invert => {
+        const c = document.createElement('canvas');
+        c.width = W; c.height = H;
+        const x = c.getContext('2d', { willReadFrequently: true });
+        x.drawImage(img, 0, 0, W, H);
+        const id = x.getImageData(0, 0, W, H), d = id.data;
+        for (let i = 0; i < d.length; i += 4) {
+          let g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          g = (g - 128) * 1.5 + 128;
+          g = g < 0 ? 0 : g > 255 ? 255 : g;
+          if (invert) g = 255 - g;
+          d[i] = d[i + 1] = d[i + 2] = g;
+        }
+        x.putImageData(id, 0, 0);
+        return c;
+      };
+      const A = mk(false), B = mk(true);
+      let worker = null;
+      try {
+        worker = await Tesseract.createWorker('por+eng');
+        await worker.setParameters({ tessedit_pageseg_mode: '11' });
+        const ra = await worker.recognize(A);
+        const rb = await worker.recognize(B);
+        const res = gsParseCardWords(gsMergeWords(ra.data.words, rb.data.words), W, H);
+        if (!res) return null;
+        if (res._ovrBox) {
+          try {
+            const b = gsCropOvrBox(res._ovrBox, W, H), src = res._ovrBox.src === 'B' ? B : A;
+            const bgv = src.getContext('2d').getImageData(Math.floor(b.x), Math.floor(b.y), 1, 1).data[0];
+            const crop = hTarget => {
+              const s = hTarget ? hTarget / b.h : 1, pad = 24, c = document.createElement('canvas');
+              c.width = Math.max(1, Math.round(b.w * s)) + pad * 2;
+              c.height = Math.max(1, Math.round(b.h * s)) + pad * 2;
+              const cx = c.getContext('2d');
+              cx.fillStyle = 'rgb(' + bgv + ',' + bgv + ',' + bgv + ')';
+              cx.fillRect(0, 0, c.width, c.height);
+              cx.drawImage(src, b.x, b.y, b.w, b.h, pad, pad, c.width - pad * 2, c.height - pad * 2);
+              return c;
+            };
+            await worker.setParameters({ tessedit_char_whitelist: '0123456789', tessedit_pageseg_mode: '8' });
+            const t1 = (await worker.recognize(crop(0))).data.text;
+            await worker.setParameters({ tessedit_pageseg_mode: '7' });
+            const t2 = (await worker.recognize(crop(160))).data.text;
+            await worker.setParameters({ tessedit_pageseg_mode: '13' });
+            const t3 = (await worker.recognize(crop(0))).data.text;
+            gsPickOvr(res, [t1, t2, t3]);
+          } catch (e) {}
+        }
+        res.position = normalizeDetectedPosition(res.position);
+        return res;
+      } finally {
+        if (worker) { try { await worker.terminate(); } catch (e) {} }
+      }
+    }
+
+
     async function readCardWithVision(imgElement) {
       try {
         if (!(window.claude && window.claude.use)) return null;
@@ -2491,6 +2743,7 @@ body.gs-empty #resultsDashboard{display:none}
       const vis = await readCardWithVision(imgElement);
       if (vis) return vis;
       if (typeof Tesseract === 'undefined') return null;
+      try { const gsRead = await gsOcrCard(imgElement); if (gsRead) return gsRead; } catch (gsErr) {}
       try {
         const w = imgElement.naturalWidth || imgElement.width;
         const h = imgElement.naturalHeight || imgElement.height;
@@ -2568,6 +2821,9 @@ body.gs-empty #resultsDashboard{display:none}
             if (ocrData.position) {
               state.currentCard.position = ocrData.position;
             }
+            if (ocrData.edition) {
+              state.currentCard.edition = ocrData.edition;
+            }
             if (ocrData.stats) {
               Object.keys(ocrData.stats).forEach(k => {
                 if (typeof ocrData.stats[k] === 'number') {
@@ -2580,7 +2836,14 @@ body.gs-empty #resultsDashboard{display:none}
           populateFormFromState();
           runFullAnalysis(false);
           triggerCinematicScan();
-          if (!ocrData) showToast('Não foi possível ler os atributos da imagem. Confira e corrija os campos manualmente.');
+          const cc = state.currentCard, faltam = [];
+          if (!cc.name) faltam.push('nome');
+          if (!cc.overall) faltam.push('overall');
+          if (!cc.position) faltam.push('posição');
+          [['pac', 'RIT'], ['sho', 'FIN'], ['pas', 'PAS'], ['dri', 'DRI'], ['def', 'DEF'], ['phy', 'FIS']].forEach(par => { if (!cc.stats[par[0]]) faltam.push(par[1]); });
+          if (!ocrData) showToast('Não foi possível ler a carta. Preencha os campos ao lado manualmente.');
+          else if (faltam.length) showToast('Carta lida. Complete manualmente: ' + faltam.join(', ') + '.');
+          else showToast('Carta lida e campos preenchidos. Confira e ajuste se precisar.');
         };
         img.src = evt.target.result;
       };
